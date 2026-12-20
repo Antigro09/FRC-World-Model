@@ -500,11 +500,16 @@ class ReversibleNormalizer:
 
 
 def prepare_offline(report: IngestionReport, state_layout: FeatureLayout, action_layout: FeatureLayout,
-                    window_config: WindowConfig, split_config: SplitConfig = SplitConfig()) -> tuple[DatasetSplit, dict[str, WindowReport], ReversibleNormalizer, ReversibleNormalizer]:
+                    window_config: WindowConfig, split_config: SplitConfig = SplitConfig(), *, method=None) -> tuple[DatasetSplit, dict[str, WindowReport], ReversibleNormalizer, ReversibleNormalizer]:
     """Lightweight orchestration only; never starts training or allocates a device."""
     splits = split_sessions(report, split_config)
     windows = {name: build_windows(records, window_config) for name, records in splits.records.items()}
     # Fit raw train records once, not repeated window occurrences.
-    state_norm = ReversibleNormalizer.fit((r.values for r in splits.records["train"] if r.kind == "state"), state_layout, split="train")
+    from .coordinates import LOCAL_METHOD, check_layout, local_normalizer
+    if method == LOCAL_METHOD:
+        check_layout(state_layout, action_layout)
+        state_norm = local_normalizer(splits.records["train"])
+    else:
+        state_norm = ReversibleNormalizer.fit((r.values for r in splits.records["train"] if r.kind == "state"), state_layout, split="train")
     action_norm = ReversibleNormalizer.fit((r.values for r in splits.records["train"] if r.kind == "action"), action_layout, split="train")
     return splits, windows, state_norm, action_norm

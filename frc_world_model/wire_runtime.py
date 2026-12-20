@@ -8,6 +8,7 @@ import json
 import threading
 
 from .bindings import ContractError, candidate_body_actions3, decode_ego_history6, make_masked_reply, parse_request
+from .coordinates import LOCAL_METHOD, localize, restore
 from .converter import EGO_LAYOUT, COMMAND_LAYOUT
 from .data import FeatureLayout, ReversibleNormalizer
 
@@ -90,17 +91,28 @@ class FrozenWireShadow:
         try:
             if len(request["candidates"])>self.max_candidates: raise ContractError("candidate overload; optional prediction shed")
             states,past,future=prepare_wire_inputs(request,self.frozen.config,self.prerequisites)
-            normalized_states=torch.tensor([[self.state_norm.transform(s) for s in states]],dtype=torch.float32)
-            outputs={}
-            for candidate,actions in future.items():
-                if self.now_us()>=request["valid_until_us"]: raise ContractError("prediction expired during rollout")
-                h_actions=past+actions[:1]
-                forecast=self.frozen.rollout(normalized_states,
-                    torch.tensor([[self.action_norm.transform(a) for a in h_actions]],dtype=torch.float32),
-                    torch.tensor([[self.action_norm.transform(a) for a in actions]],dtype=torch.float32))
-                outputs[candidate]={"ego_mean":tuple(self.state_norm.inverse(s) for s in forecast.member_states.mean(0)[0].tolist()),
-                    "normalized_head_std":forecast.member_stds.mean(0)[0].tolist(),
-                    "normalized_ensemble_disagreement":forecast.member_states.std(0,correction=0)[0].tolist()}
+            local = self.frozen.config.method == LOCAL_METHOD
+            history = [self.state_norm.transform(localize(s, states[-1]) if local else s) for s in states]
+            normalized_states = torch.tensor([history], dtype=torch.float32).expand(len(future), -1, -1)
+            previous = [self.action_norm.transform(a) for a in past]
+            commands = [[self.action_norm.transform(a) for a in actions] for actions in future.values()]
+            if self.now_us() >= request["valid_until_us"]:
+                raise ContractError("prediction expired before rollout")
+            forecast = self.frozen.rollout(normalized_states,
+                torch.tensor([previous + actions[:1] for actions in commands], dtype=torch.float32),
+                torch.tensor(commands, dtype=torch.float32))
+            means = forecast.member_states.mean(0).tolist()
+            deviations = forecast.member_stds.mean(0).tolist()
+            spreads = forecast.member_states.std(0, correction=0).tolist()
+            outputs = {}
+            for index, candidate in enumerate(future):
+                values = tuple(self.state_norm.inverse(s) for s in means[index])
+                outputs[candidate] = {
+                    "ego_mean": tuple(restore(s, states[-1]) for s in values) if local else values,
+                    "normalized_head_std": deviations[index],
+                    "normalized_ensemble_disagreement": spreads[index]}
+            if self.now_us() >= request["valid_until_us"]:
+                raise ContractError("prediction expired during rollout")
             diagnostic.update(candidates=outputs,reason="raw native inference complete; no approved physical covariance")
         except Exception as error:
             diagnostic.update(reason=type(error).__name__+": "+str(error),candidates={})

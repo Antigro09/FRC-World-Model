@@ -1,5 +1,7 @@
 # FRC-World-Model
 
+[Kitbot recording, training and results](docs/KITBOT.md) · [1086 home practice program](../FRC-Swerve-Kitbot/README.md) · [Stereo dataset](../Custom-Vision/docs/FUEL.md)
+
 Bounded adaptive task recommendations and frozen action-conditioned prediction
 for **offline replay and shadow review**. Software integration is limited to simulation, replay and shadow review.
 Hardware deployment and motion remain on hold. Source: [Antigro09/FRC-World-Model](https://github.com/Antigro09/FRC-World-Model).

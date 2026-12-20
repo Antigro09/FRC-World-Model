@@ -1,0 +1,89 @@
+{
+  "scope": "swerve-ego-only-offline",
+  "state_layout": {
+    "names": [
+      "x_m",
+      "y_m",
+      "heading_rad",
+      "vx_robot_mps",
+      "vy_robot_mps",
+      "omega_radps"
+    ],
+    "units": [
+      "m",
+      "m",
+      "rad",
+      "m/s",
+      "m/s",
+      "rad/s"
+    ],
+    "angle_indices": [
+      2
+    ]
+  },
+  "action_layout": {
+    "names": [
+      "vx_robot_mps",
+      "vy_robot_mps",
+      "omega_radps"
+    ],
+    "units": [
+      "m/s",
+      "m/s",
+      "rad/s"
+    ],
+    "angle_indices": []
+  },
+  "window": {
+    "timestep_ns": 20000000,
+    "history_steps": 16,
+    "horizon_steps": 8
+  },
+  "model": {
+    "method": "RWM-U-source/cutoff-nwu-v1",
+    "state_dim": 6,
+    "action_dim": 3,
+    "history_horizon": 16,
+    "forecast_horizon": 8,
+    "timestep_us": 20000,
+    "ensemble_size": 3
+  },
+  "ego": {
+    "x": 0,
+    "y": 1,
+    "heading": 2,
+    "vx_robot": 3,
+    "vy_robot": 4,
+    "omega": 5
+  },
+  "split": {
+    "ratios": [
+      0.6,
+      0.15,
+      0.15,
+      0.1
+    ],
+    "seed": "swerve-v1",
+    "group_by": "day"
+  },
+  "neutral_action": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "neutral_action_semantics": "zero accepted chassis twist, evaluation ablation only",
+  "drive_arx": true,
+  "analytical": {
+    "command_indices": [
+      0,
+      1,
+      2
+    ],
+    "velocity_time_constants_s": [
+      0.1,
+      0.1,
+      0.1
+    ],
+    "calibration_source": "fixed 100ms comparison hypothesis, uncalibrated"
+  }
+}

@@ -18,7 +18,7 @@ from .bindings import ContractError, _finite, _pairs
 PROFILE = "custom-vision-schema2-2026.1"
 CONTRACT = Path(__file__).with_name("_contracts") / "custom-vision-schema2"
 SCHEMA_HASHES = {
-    "schema2.json": "6565ccd1984efb47579b7f97940fe7d818289eac969ce4ed44b72bc10d85a966",
+    "schema2.json": "063283f5819ff3dd47d0593b3fe9bd2052c696ed75dfebabcf2415d3e6b97fec",
     "custom-vision-schema2-2026.1.json": "0d5edf4f3eb7c6091d343fe4229147d7fac0c2aa210bf602365c841c259b36e5",
 }
 

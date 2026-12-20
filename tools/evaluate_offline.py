@@ -37,12 +37,15 @@ def main():
         raise ValueError("evaluation log differs from frozen dataset")
     sp = cfg.get("split",{})
     splits, windows, sn, an = prepare_offline(report,state,action,WindowConfig(**cfg["window"]),
-        SplitConfig(tuple(sp.get("ratios",(.6,.15,.15,.1))),sp.get("seed","frc-world-model-v1"),sp.get("group_by","day")))
+        SplitConfig(tuple(sp.get("ratios",(.6,.15,.15,.1))),sp.get("seed","frc-world-model-v1"),sp.get("group_by","day")), method=cfg["model"].get("method"))
     ego = EgoLayout(**cfg["ego"]) if cfg.get("ego") else None
     learned = predictor_callback(frozen.model,frozen.config,sn,an)
     methods = {"rwm":learned,"persistence":persistence_forecast}
     if ego:
         methods["constant_velocity"] = lambda x: constant_velocity_forecast(x,ego)
+    if cfg.get("drive_arx"):
+        from frc_world_model.drive_baseline import DriveBaseline
+        methods["drive_arx"] = DriveBaseline(**package.metadata["training"]["drive_arx_train_only"])
     if cfg.get("analytical"):
         ac = dict(cfg["analytical"])
         ac["ego"] = ego

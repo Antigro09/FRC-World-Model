@@ -11,6 +11,7 @@ import threading
 
 import torch
 
+from .coordinates import LOCAL_METHOD
 from .upstream.system_dynamics import SystemDynamicsEnsemble
 
 CORE_COMMIT = "18eebcdd7145284c8d5eed5d8ed1a4b96c649693"
@@ -52,7 +53,10 @@ class ModelConfig:
             raise ValueError("only explicitly selected upstream sampled MSE is enabled")
         if max(self.state_dim,self.action_dim,self.extension_dim,self.contact_dim,self.termination_dim)>256 or self.ensemble_size>8 or self.history_horizon>128 or self.forecast_horizon>64 or self.timestep_us>1_000_000:
             raise ValueError("model capacity exceeds bounded offline/reference path")
-        if self.method!="RWM-U-source/carry-isolated-v1":
+        if self.method == LOCAL_METHOD:
+            if (self.state_dim, self.action_dim) != (6, 3) or any((self.contact_dim, self.extension_dim, self.termination_dim)):
+                raise ValueError("cutoff coordinates require ego6/body3 without auxiliary labels")
+        elif self.method != "RWM-U-source/carry-isolated-v1":
             raise ValueError("method change requires a separate adapter implementation")
 
     def resolved(self) -> dict[str, Any]:
@@ -74,6 +78,9 @@ class CarryIsolatedEnsemble(SystemDynamicsEnsemble):
         return super().compute_state_loss(head, state_batch, action_batch)
 
     def compute_auxiliary_loss(self, head, *args):
+        if not (self.extension_dim or self.contact_dim or self.termination_dim):
+            # The pinned upstream loop executes a second GRU for three constant zero losses.
+            return (args[0].new_zeros(()),) * 3
         self.auxiliary_base.reset()
         return super().compute_auxiliary_loss(head, *args)
 
@@ -156,19 +163,27 @@ class FrozenRWM:
         all_states, all_stds, all_aux = [], [], [[], [], []]
         try:
             with torch.inference_mode():
+                use_aux = bool(c.extension_dim or c.contact_dim or c.termination_dim)
+                # All heads receive identical history. Cache its carry *within this request*
+                # only, then fork before the heads begin rolling their own states forward.
+                action_input = history_actions.clone()
+                action_input[:, -1] = future_actions[:, 0]
+                self.model.reset()
+                initial = self.model.state_base(history_states, action_input)
+                initial_carry = self.model.state_base.memory.hidden_states
                 for member in range(c.ensemble_size):
                     self.model.reset()
-                    state_input = history_states.clone()
-                    action_input = history_actions.clone()
-                    action_input[:, -1] = future_actions[:, 0]
+                    self.model.state_base.memory.hidden_states = initial_carry
+                    state_input = history_states
                     member_states, member_stds, auxiliary = [], [], [[], [], []]
                     for step in range(horizon):
-                        if step:
-                            action_input = future_actions[:, step:step+1]
-                        latent = self.model.state_base(state_input, action_input)
+                        command = future_actions[:, step:step+1] if step else action_input
+                        latent = self.model.state_base(state_input, command) if step else initial
                         mean, std = self.model.state_heads[member](latent, state_input)
-                        aux_latent = self.model.auxiliary_base(state_input, action_input)
-                        outputs = self.model.auxiliary_heads[member](aux_latent, state_input)
+                        outputs = ()
+                        if use_aux:
+                            aux_latent = self.model.auxiliary_base(state_input, command)
+                            outputs = self.model.auxiliary_heads[member](aux_latent, state_input)
                         value = mean + std * torch.randn(mean.shape, generator=generator) if sample else mean
                         member_states.append(value.clone())
                         member_stds.append(std.clone())

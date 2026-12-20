@@ -441,7 +441,10 @@
       "type": "object",
       "properties": {
         "model": {
-          "const": "first_order_configured_pixel_height_pitch_mount"
+          "enum": [
+            "first_order_configured_pixel_height_pitch_mount",
+            "first_order_stereo_pixel_depth_pitch_mount"
+          ]
         },
         "covariance_xy_m2": {
           "type": "array",
@@ -528,7 +531,10 @@
           "maxItems": 2
         },
         "method": {
-          "const": "calibrated_ray_target_height_plane"
+          "enum": [
+            "calibrated_ray_target_height_plane",
+            "rectified_stereo_depth"
+          ]
         },
         "approximate": {
           "const": true
@@ -587,6 +593,18 @@
         "track_age_ms": {
           "type": "number",
           "minimum": 0
+        },
+        "optical_depth_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "depth_std_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "disparity_px": {
+          "type": "number",
+          "exclusiveMinimum": 0
         }
       },
       "required": [
@@ -613,7 +631,47 @@
         "track_observations",
         "track_age_ms"
       ],
-      "additionalProperties": true
+      "additionalProperties": true,
+      "if": {
+        "properties": {
+          "method": {
+            "const": "rectified_stereo_depth"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "optical_depth_m",
+          "depth_std_m",
+          "disparity_px"
+        ],
+        "properties": {
+          "anchor": {
+            "enum": [
+              "bbox_center",
+              "mask_centroid"
+            ]
+          },
+          "uncertainty": {
+            "properties": {
+              "model": {
+                "const": "first_order_stereo_pixel_depth_pitch_mount"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "uncertainty": {
+            "properties": {
+              "model": {
+                "const": "first_order_configured_pixel_height_pitch_mount"
+              }
+            }
+          }
+        }
+      }
     },
     "objects": {
       "type": "object",

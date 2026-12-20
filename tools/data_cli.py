@@ -24,7 +24,7 @@ def main() -> int:
     split_raw = config.get("split", {})
     split_config = SplitConfig(tuple(split_raw.get("ratios", (0.6, 0.15, 0.15, 0.1))), split_raw.get("seed", "frc-world-model-v1"), split_raw.get("group_by", "day"))
     report = load_jsonl(args.log, state_layout, action_layout)
-    split, windows, state_norm, action_norm = prepare_offline(report, state_layout, action_layout, WindowConfig(**config["window"]), split_config)
+    split, windows, state_norm, action_norm = prepare_offline(report, state_layout, action_layout, WindowConfig(**config["window"]), split_config, method=config.get("model", {}).get("method"))
     manifest = {"ingestion": report.manifest(), "split": split.manifest(), "windows": {name: w.manifest() for name, w in windows.items()},
                 "state_normalization": state_norm.metadata(), "action_normalization": action_norm.metadata(),
                 "claims": "offline plumbing only; no training or hardware evidence", "evaluation": {}}
