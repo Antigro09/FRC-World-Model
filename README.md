@@ -1,5 +1,7 @@
 # FRC-World-Model
 
+[LiveSim synthetic pickup prediction and training](docs/SIM_PICKUP.md) runs separately from the robot-facing forecast service.
+
 [Kitbot recording, training and results](docs/KITBOT.md) · [1086 home practice program](../FRC-Swerve-Kitbot/README.md) · [Stereo dataset](../Custom-Vision/docs/FUEL.md)
 
 Bounded adaptive task recommendations and frozen action-conditioned prediction

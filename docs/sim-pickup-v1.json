@@ -1,0 +1,25 @@
+{
+  "source": "LiveSim synthetic only",
+  "sha256": "31bc1cf31b221595e866a9f37d407b51b69c7681dd43d752278fab77188c2ee8",
+  "features": [
+    "near",
+    "lateral",
+    "forward",
+    "speed",
+    "turn",
+    "end"
+  ],
+  "best_epoch": 80,
+  "train_seeds": 420,
+  "validation_seeds": 90,
+  "held_out": {
+    "seeds": 90,
+    "approaches": 733,
+    "ball_rows": 5692,
+    "picked": 1511,
+    "patch_mae": 0.5593451568894953,
+    "closest_sample_mae": 0.14597544338335608,
+    "model_mae": 0.032730319651212675,
+    "brier": 0.0017589246706042024
+  }
+}
