@@ -2,7 +2,7 @@
 
 The first thing I wanted to check was whether seeing four balls in a cluster means we get four. On the first approach in seed 1086 the selector counted four, the forecast was 2.99, and the simulated intake got three. The fourth ball stayed on the map.
 
-The predictor runs beside the simulator's decision loop. The existing kitbot selector still chooses the target. Changing the weights cannot change a drive command. This is a small action-conditioned model for **one approach**. The existing GRU drive model is separate.
+The [desktop rollout selector](https://github.com/Antigro09/1086-On-The-Fly-A-Star/blob/main/tools/live-sim/MODEL.md) now uses these probabilities to rank first routes and project a follow-up. The original selector remains the comparison baseline. Physical robot code never loads these simulation weights. This is a small action-conditioned model for **one approach**. The existing GRU drive model is separate.
 
 ## Reproduce
 
@@ -38,4 +38,4 @@ A shared 6 → 12 tanh → 1 network uses the six geometry and motion features. 
 
 Seeds 2000–2419 trained the model, 2420–2509 selected the epoch, and 2510–2599 were held out. See [run metrics and input digest](sim-pickup-v1.json). Mean absolute count error on 733 held-out approaches was 0.559 for the selector's patch count, 0.146 for a rectangular test at the nearest planned sample, and 0.033 for this model. The patch count estimates local opportunity and may omit balls intercepted along the route. These comparisons measure prediction, not the effect of changing the selector.
 
-These layouts share a generator, intake geometry, scripted traffic and idealized follower. They don't measure actual ball bounce, camera error, jams or robot motion. Before using learned estimates for selection I want to compare whole runs on different layouts, then use real intake events paired with tracks, pose, timestamps and planned actions. The bare swerve base can't provide confirmed pickup labels.
+These layouts share a generator, intake geometry, scripted traffic and idealized follower. They don't measure actual ball bounce, camera error, jams or robot motion. The separate desktop comparison evaluated whole runs on 200 additional layouts. Physical validation still requires real intake events paired with tracks, pose, timestamps and planned actions. The bare swerve base can't provide confirmed pickup labels.
