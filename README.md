@@ -106,3 +106,5 @@ verification needs JDK17 and a separately supplied
 `docs/BINDINGS.md`. No other checkout is silently required by setup/build.
 
 [Desktop pickup model v2](docs/STRESS_PICKUP.md) compares five architectures with uncertain tracks and roller contact.
+
+[V3 motion memory, uncertainty and comparison with V2](docs/FREE_MOTION.md)
