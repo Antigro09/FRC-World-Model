@@ -315,7 +315,7 @@ class VisionInbox:
                     self._clear(state, "receipt_expired", barrier=now, adopt=True)
                     self._counts["receipt_expired"] += 1
 
-    def trace_for_request(self, request):
+    def trace_for_request(self, request, *, traffic_source=None):
         r = request["prediction_request"]
         cutoff = r["history_cutoff_us"]
         with self._lock:
@@ -346,6 +346,13 @@ class VisionInbox:
                     eligible_at_robot_cutoff=eligible, families=sorted(families),
                     frame="producer_capture_relative; no projection or fusion",
                     reason="matched_observed_input" if eligible else "unmapped_stale_or_future_capture")
+                if eligible and source == traffic_source:
+                    timing = packet["timing"]
+                    sigma = timing.get("capture_correction_uncertainty_ms")
+                    entry["traffic_timing_verified"] = (timing.get("capture_correction_verified") is True
+                        and type(sigma) in (float, int) and 0 <= sigma <= 10)
+                    entry["traffic_detections"] = [copy.deepcopy(d) for d in packet["detections"]
+                                                  if d.get("label") == "robot"]
             entries.append(entry)
         # A mapping callback may overlap a reconnect, invalidation, expiry or
         # newer frame. Recheck every captured source after all callback work;
@@ -356,6 +363,8 @@ class VisionInbox:
                 state = self._states[source]
                 if (state.observation is not observation or state.status != status or self._epoch != epoch
                         or (observation is not None and (self._closed or not self._connected))):
+                    entry.pop("traffic_detections", None)
+                    entry.pop("traffic_timing_verified", None)
                     entry.update(connection_epoch=self._epoch, status=state.status, observed=False,
                                  eligible_at_robot_cutoff=False, reason="superseded_during_trace")
         return {"schema_version": "frc-shadow-vision-trace/1", "robot_request_id": r["request_id"],

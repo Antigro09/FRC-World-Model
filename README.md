@@ -1,5 +1,7 @@
 # FRC-World-Model
 
+[Opponent trajectory replay and integration](docs/TRAFFIC.md) compares pickup, strafe and hold in shadow mode.
+
 [LiveSim synthetic pickup prediction and training](docs/SIM_PICKUP.md) runs separately from the robot-facing forecast service.
 
 [Kitbot recording, training and results](docs/KITBOT.md) · [1086 home practice program](../FRC-Swerve-Kitbot/README.md) · [Stereo dataset](../Custom-Vision/docs/FUEL.md)

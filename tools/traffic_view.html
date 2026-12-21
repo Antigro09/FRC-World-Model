@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1086 · Traffic replay</title>
+<style>
+*{box-sizing:border-box}body{background:#0e151c;color:#f3f6f7;font:16px system-ui;margin:0;line-height:1.45;font-variant-numeric:tabular-nums}
+main{max-width:1110px;margin:auto;padding:3vw}header,nav,.row{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+small{font:13px ui-monospace,monospace;color:#a8b7c9}b{color:#6ae4ba}h1{font-size:25px;letter-spacing:-.6px;margin:0}nav{justify-content:start;margin:24px 0 16px}
+button{font:inherit;border:1px solid #445364;border-radius:6px;padding:9px 14px;background:#192531;color:inherit;cursor:pointer}
+button[aria-pressed=true]{color:#09181d;background:#7ce5c5;border-color:#7ce5c5}
+section{display:grid;grid-template-columns:1.65fr 1fr;gap:24px}article{border:1px solid #344352;border-radius:10px;overflow:hidden;background:#131f2b}
+aside{padding:8px 0}svg{width:100%;display:block}h2{font-size:29px;letter-spacing:-.7px;margin:4px 0}
+p{color:#b8c9d9;margin:8px 0 20px}.row{border-top:1px solid #344352;padding:12px 0}
+strong{font-size:17px}.row span{color:#acbecd}footer{font-size:14px;color:#a1b7c7;margin-top:18px}
+label{display:flex;align-items:center;gap:12px;padding:10px 20px 18px}input{flex:1;accent-color:#6ae4ba}output{min-width:58px;text-align:right}
+@media(max-width:820px){section{grid-template-columns:1fr}main{padding:20px}}
+</style>
+<main><header><h1><b>1086</b> &nbsp; Opponent trajectories</h1><small>SYNTHETIC REPLAY &nbsp; / &nbsp; MOTORS OFF</small></header>
+<nav><button>Crossing with an exit</button><button>Crossing without an exit</button><button>Moving away</button></nav>
+<section><article><svg id="map" viewBox="0 0 602 510" aria-label="Field coordinates with robot paths and predicted opponent motion"></svg>
+<label>Forecast <input type="range" id="time" min="0" max="6" step="1" value="2"><output id="dt"></output></label></article>
+<aside><small>SHADOW RECOMMENDATION</small><h2 id="action"></h2><p id="reason"></p>
+<div id="stats"></div>
+<footer>The arrows show travel direction. The dashed circles grow with uncertainty around each visible robot face. The robot can strafe, so the camera can’t infer chassis yaw from this motion.</footer></aside></section>
+<footer>The path check covers the first 0.20 s. Longer opponent forecasts are for inspection. A positive margin still requires drivetrain and path validation. This replay sends no commands.</footer></main>
+<script>
+const runs=__TRAFFIC__,buttons=[...document.querySelectorAll('button')],$=s=>document.getElementById(s);
+let scenario=0;
+const scale=()=>scenario===2?49:74,point=([x,y])=>[42+scale()*x,448-scale()*y], line=(pts,c,w=3)=>'<polyline points="'+pts.map(p=>point(p).join(',')).join(' ')+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" fill="none"/>',
+circle=(p,r,c,o=1)=>'<circle cx="'+point(p)[0]+'" cy="'+point(p)[1]+'" r="'+r+'" fill="'+c+'" fill-opacity="'+o+'" stroke="'+c+'" '+(o<1?'stroke-dasharray="5 5"':'')+'/>',
+label=(p,v,c)=>'<text x="'+point(p)[0]+'" y="'+point(p)[1]+'" fill="'+c+'" font-size="14" font-weight="600">'+v+'</text>';
+function show(){
+ const r=runs[scenario],j=+$('time').value,dt=r.tracks[0].prediction[j].offset_s;
+ const green='#76edc6',red='#ff897d',gold='#ffcf62',blue='#8acaff';
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===scenario));
+ let g='';
+ const ymax=scenario===2?8:5,xmax=scenario===2?10:7;
+ for(let x=0;x<=xmax;x++)g+=line([[x,0],[x,ymax+.32]],'#293949',1)+label([x-.05,-23/scale()],x,'#8299ad');
+ for(let y=0;y<=ymax;y++)g+=line([[0,y],[xmax+.32,y]],'#293949',1)+label([-.24,y-.06],y,'#8299ad');
+ for(const t of r.tracks){
+  const p=t.prediction[j],c=t.track_id===7?gold:blue;
+  g+=circle(p.face_m,p.radius_m*scale(),c,.055)+line(t.prediction.map(a=>a.face_m),c,2)+circle(t.field_face_m,5,c)+circle(p.face_m,8,c);
+  const [x,y]=t.field_face_m, [vx,vy]=t.velocity_mps, a=Math.atan2(vy,vx);
+  g+=line([[x+.26*Math.cos(a+.5),y+.26*Math.sin(a+.5)],[x+.38*Math.cos(a),y+.38*Math.sin(a)],[x+.26*Math.cos(a-.5),y+.26*Math.sin(a-.5)]],c);
+  g+=label([x+.2,y+.16],'#'+t.track_id,c)
+ }
+ for(const [key,path] of Object.entries(r.paths)){
+  const c=r.vetoed.includes(key)?red:key===r.proposed?green:'#91a1b5';
+  const [x,y]=path.at(-1);
+  g+=line(path,c,6)+circle([x,y],5,c)+label([x+.74,y-.05],key==='pickup-dodge'?'Strafe':'Pickup',c);
+ }
+ g+=circle([1,2],8,'#ffffff')+label([1-39/scale(),1.96],'Us','#ffffff')+label([xmax/2-.55,-47/scale()],'X  /  metres','#8299ad')+label([.04,ymax+.58],'Y  /  metres','#8299ad');
+ $('map').innerHTML=g;$('dt').value=dt.toFixed(2)+' s';
+ $('action').textContent=({'pickup-dodge':'Strafe right',hold:'Hold position','pickup-piece-100':'Continue pickup'})[r.proposed];
+ $('reason').textContent=['The pickup route crosses the predicted envelope. A second candidate goes to the right.','The same crossing blocks pickup. Hold is the only remaining eligible choice.','The opponent starts in the same spot and moves away. The original pickup route stays eligible.'][scenario];
+ const rows=Object.entries(r.clearance_m).map(([k,v])=>[k==='pickup-dodge'?'Strafe margin':'Pickup margin',v.toFixed(2)+' m',v<=0?red:green]);
+ for(const t of r.tracks){
+  const c=t.track_id===7?gold:blue;
+  rows.push(['#'+t.track_id+' speed / course',Math.hypot(...t.velocity_mps).toFixed(1)+' m/s · '+Math.round(t.course_rad*180/Math.PI)+'°',c],['#'+t.track_id+' acceleration (x, y)',t.acceleration_mps2.map(x=>Math.abs(x)<.001?'0.0':x.toFixed(1)).join(', ')+' m/s²',c]);
+ }
+ $('stats').innerHTML=rows.map(([k,v,c])=>'<div class="row"><span>'+k+'</span><strong style="color:'+c+'">'+v+'</strong></div>').join('');
+}
+buttons.forEach((b,i)=>b.onclick=()=>{scenario=i;show()});$('time').oninput=show;show();
+</script></html>

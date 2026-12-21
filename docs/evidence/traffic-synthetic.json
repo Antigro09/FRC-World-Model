@@ -1,0 +1,38 @@
+{
+  "seed": 8627,
+  "scope": "synthetic",
+  "results": {
+    "stationary": {
+      "trials": 1000,
+      "hold_median_m": 0.03547388403906358,
+      "predicted_median_m": 0.036874596718771066,
+      "predicted_p95_m": 0.15379056480343478,
+      "no_velocity": 0,
+      "no_acceleration": 933
+    },
+    "strafe": {
+      "trials": 1000,
+      "hold_median_m": 0.4001128087975053,
+      "predicted_median_m": 0.05793386614057626,
+      "predicted_p95_m": 0.1865557559405022,
+      "no_velocity": 0,
+      "no_acceleration": 603
+    },
+    "accelerating": {
+      "trials": 1000,
+      "hold_median_m": 0.4607347792720424,
+      "predicted_median_m": 0.1285394731527677,
+      "predicted_p95_m": 0.24199827888800032,
+      "no_velocity": 0,
+      "no_acceleration": 140
+    },
+    "braking": {
+      "trials": 1000,
+      "hold_median_m": 0.14285621204766638,
+      "predicted_median_m": 0.13093805928111352,
+      "predicted_p95_m": 0.2406733232041135,
+      "no_velocity": 0,
+      "no_acceleration": 146
+    }
+  }
+}

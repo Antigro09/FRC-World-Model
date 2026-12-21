@@ -17,9 +17,11 @@ class ShadowRuntime:
     or fabricates tracks, prerequisites, calibrated covariance or learned data.
     now_us must be an explicit mapped robot clock (or an explicit replay clock).
     """
-    def __init__(self, policy, *, authority, now_us, inbox, subscription=None):
+    def __init__(self, policy, *, authority, now_us, inbox, subscription=None, traffic_source=None):
         if subscription is not None and subscription.inbox is not inbox:
             raise ValueError("subscription must own this independent model inbox")
+        from .traffic import TrafficShadow
+        self.traffic = None if traffic_source is None else TrafficShadow(traffic_source)
         self.inbox, self.subscription = inbox, subscription
         self.service = DecisionService(policy, authority=authority, now_us=now_us)
         self._trace_lock, self._trace, self._closed = threading.Lock(), None, False
@@ -40,10 +42,17 @@ class ShadowRuntime:
             raise ContractError("shadow runtime stopped")
         request = load_decision(payload, max_bytes=self.service.policy.max_bytes)
         reply = self.service.evaluate(payload)
-        trace = self.inbox.trace_for_request(request)
+        options = {"traffic_source": self.traffic.source} if self.traffic else {}
+        trace = self.inbox.trace_for_request(request, **options)
         trace.update(service_epoch=self.service_epoch, decision_generation=request["decision_generation"],
                      decision_status=reply["status"], vision_is_shadow_evidence=True)
         with self._trace_lock:
+            # Preserve the validated robot reply and compare only in the local trace.
+            if self.traffic is not None:
+                if reply["status"] == "BASELINE":
+                    trace["traffic"] = self.traffic.evaluate(request, reply, trace, self.service.policy)
+                else:
+                    self.traffic.reset()
             self._trace = trace
         return reply
 
