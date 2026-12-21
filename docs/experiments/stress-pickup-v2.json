@@ -1,0 +1,138 @@
+{
+  "source": "Desktop simulation only",
+  "sha256": "60242bd49e876f2b0f4039a4ef4d00feaf2881e9ccf89e978ca9b0d78534060d",
+  "inputs": [
+    "near",
+    "lateral",
+    "forward",
+    "speed",
+    "turn",
+    "end",
+    "closing",
+    "slip",
+    "dwell",
+    "neighbors",
+    "age",
+    "scatter"
+  ],
+  "layouts": [
+    682,
+    146,
+    147
+  ],
+  "epochs": 60,
+  "repeats": 3,
+  "candidates": {
+    "6x12": {
+      "params": 97,
+      "epoch": 60,
+      "validation_brier": [
+        0.019001793374261156,
+        0.01950728340922733,
+        0.0197194759939815
+      ],
+      "mean_validation": 0.019409517592489996,
+      "test": {
+        "seeds": 147,
+        "approaches": 545,
+        "ball_rows": 5361,
+        "picked": 1487,
+        "patch_mae": 0.5706422018348624,
+        "closest_sample_mae": 0.25321100917431194,
+        "model_mae": 0.28871224123010003,
+        "brier": 0.01878581001364621
+      }
+    },
+    "6x32": {
+      "params": 257,
+      "epoch": 60,
+      "validation_brier": [
+        0.018784691232536337,
+        0.01867900954967705,
+        0.018879802091522402
+      ],
+      "mean_validation": 0.018781167624578595,
+      "test": {
+        "seeds": 147,
+        "approaches": 545,
+        "ball_rows": 5361,
+        "picked": 1487,
+        "patch_mae": 0.5706422018348624,
+        "closest_sample_mae": 0.25321100917431194,
+        "model_mae": 0.2701839672457507,
+        "brier": 0.0182233064576448
+      }
+    },
+    "12x12": {
+      "params": 169,
+      "epoch": 59,
+      "validation_brier": [
+        0.016271646671866393,
+        0.016191131830277643,
+        0.016493605668515654
+      ],
+      "mean_validation": 0.01631879472355323,
+      "test": {
+        "seeds": 147,
+        "approaches": 545,
+        "ball_rows": 5361,
+        "picked": 1487,
+        "patch_mae": 0.5706422018348624,
+        "closest_sample_mae": 0.25321100917431194,
+        "model_mae": 0.22643387893863792,
+        "brier": 0.014913740352183746
+      }
+    },
+    "12x32": {
+      "params": 449,
+      "epoch": 60,
+      "validation_brier": [
+        0.015320445070248451,
+        0.015833907192613152,
+        0.015332961826858265
+      ],
+      "mean_validation": 0.015495771363239957,
+      "test": {
+        "seeds": 147,
+        "approaches": 545,
+        "ball_rows": 5361,
+        "picked": 1487,
+        "patch_mae": 0.5706422018348624,
+        "closest_sample_mae": 0.25321100917431194,
+        "model_mae": 0.2174383570946526,
+        "brier": 0.014223336139747748
+      }
+    },
+    "12x64": {
+      "params": 897,
+      "epoch": 59,
+      "validation_brier": [
+        0.015114144643257308,
+        0.015526204503904004,
+        0.015247313949276213
+      ],
+      "mean_validation": 0.015295887698812509,
+      "test": {
+        "seeds": 147,
+        "approaches": 545,
+        "ball_rows": 5361,
+        "picked": 1487,
+        "patch_mae": 0.5706422018348624,
+        "closest_sample_mae": 0.25321100917431194,
+        "model_mae": 0.21321362966200388,
+        "brier": 0.014492359536644222
+      }
+    }
+  },
+  "selected": "12x32",
+  "frozen_v1": {
+    "seeds": 147,
+    "approaches": 545,
+    "ball_rows": 5361,
+    "picked": 1487,
+    "patch_mae": 0.5706422018348624,
+    "closest_sample_mae": 0.25321100917431194,
+    "model_mae": 0.3148840390570157,
+    "brier": 0.03156962020943238
+  }
+}

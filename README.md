@@ -104,3 +104,5 @@ verification needs JDK17 and a separately supplied
 [World-State checkout](https://github.com/Antigro09/FRC-World-State), with an exact
 `--source-ref` commit or explicit hash-verified `--working-tree` override; see
 `docs/BINDINGS.md`. No other checkout is silently required by setup/build.
+
+[Desktop pickup model v2](docs/STRESS_PICKUP.md) compares five architectures with uncertain tracks and roller contact.

@@ -19,13 +19,13 @@ COLUMNS = ("seed", "plan", "ball", "anchor", "patch", "delay", "duration", *FEAT
 HIDDEN = 12
 
 
-def load(path):
+def load(path, columns=COLUMNS):
     with path.open(newline="") as stream:
         reader = csv.reader(stream)
-        if tuple(next(reader, ())) != COLUMNS:
+        if tuple(next(reader, ())) != columns:
             raise ValueError("Expected the LiveSim pickup CSV header")
         rows = np.asarray(list(reader), dtype=np.float64)
-    if rows.ndim != 2 or rows.shape[1] != len(COLUMNS) or not np.isfinite(rows).all():
+    if rows.ndim != 2 or rows.shape[1] != len(columns) or not np.isfinite(rows).all():
         raise ValueError("Empty or invalid pickup records")
     if not np.isin(rows[:, -1], [0, 1]).all() or not (rows[:, :5] == np.floor(rows[:, :5])).all():
         raise ValueError("Expected integral identifiers and binary pickup labels")
@@ -51,10 +51,10 @@ def tensors(rows):
             torch.tensor(rows[:, -1:], dtype=torch.float32))
 
 
-def train(train_rows, val_rows, epochs):
-    torch.manual_seed(1086)
+def train(train_rows, val_rows, epochs, width=HIDDEN, seed=1086):
+    torch.manual_seed(seed)
     torch.set_num_threads(1)
-    net = nn.Sequential(nn.Linear(len(FEATURES), HIDDEN), nn.Tanh(), nn.Linear(HIDDEN, 1))
+    net = nn.Sequential(nn.Linear(train_rows.shape[1]-8, width), nn.Tanh(), nn.Linear(width, 1))
     opt = torch.optim.Adam(net.parameters(), lr=.009)
     loss = nn.BCEWithLogitsLoss()
     x, y = tensors(train_rows)

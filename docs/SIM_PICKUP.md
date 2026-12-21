@@ -39,3 +39,5 @@ A shared 6 → 12 tanh → 1 network uses the six geometry and motion features. 
 Seeds 2000–2419 trained the model, 2420–2509 selected the epoch, and 2510–2599 were held out. See [run metrics and input digest](sim-pickup-v1.json). Mean absolute count error on 733 held-out approaches was 0.559 for the selector's patch count, 0.146 for a rectangular test at the nearest planned sample, and 0.033 for this model. The patch count estimates local opportunity and may omit balls intercepted along the route. These comparisons measure prediction, not the effect of changing the selector.
 
 These layouts share a generator, intake geometry, scripted traffic and idealized follower. They don't measure actual ball bounce, camera error, jams or robot motion. The separate desktop comparison evaluated whole runs on 200 additional layouts. Physical validation still requires real intake events paired with tracks, pose, timestamps and planned actions. The bare swerve base can't provide confirmed pickup labels.
+
+See [the noisy tracking and intake experiment](STRESS_PICKUP.md) for the v2 training procedure, input comparison and research notes.
