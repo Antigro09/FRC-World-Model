@@ -21,3 +21,15 @@ We changed the state estimate and traffic response around the frozen scorer. The
 On a fresh 200-layout set, matched 300 ms position RMSE fell from 6.48 to 4.00 cm for stationary pieces and from 39.28 to 31.03 cm for rolling pieces. V3 drove for this test. Comparing these numbers directly with the earlier V2-driven test would mix scenes and observation histories.
 
 Traffic guards went from 91 to 30. Tracking alone still gave 91. Avoidance alone gave 37 and the best mean final pickup count. With both changes the first 15 seconds cost us 0.525 pieces on average and timeouts rose from 38 to 93. This is why I'd measure escape routes, repeated replans and time spent yielding before making the pickup network larger. The [robot recording plan](https://github.com/Antigro09/Custom-Vision/blob/main/docs/ROBOT-STEREO.md) covers what the simulator cannot measure.
+
+## V5 • Do we have a way out?
+
+[Replay, methods and results by layout](https://github.com/Antigro09/1086-On-The-Fly-A-Star/blob/main/tools/live-sim/V5.md)
+
+We kept the same pickup network and V4 tracks. For each timed first approach the desktop controller checks a braking trajectory followed by eight possible exits near predicted traffic and at the end. It adds a time cost for tight spots and rejects imminent pinch points. Only the first approach executes. A fresh observation can interrupt driving or a short wall recovery.
+
+In layout 31060 at 1.62 s the first choice on expected pickup rate was ball 11. It had zero checked exits at the worst sample. A 1.28 s penalty put ball 1 ahead with all eight exits. Open V5-Decisions.html in the demo folder to inspect the probabilities, features and scores that made that happen.
+
+Across 600 paired simulated layouts full clears rose from 246 to 457. Mean pickup at 15 s rose from 11.41 to 11.69. The pilot that tried just the wall changes accounts for most of the extra clears on 80 development layouts. Dodges where braking would also have preserved a 19 cm margin for 1.08 s fell from 24.61 to 18.37 per active minute. The offline scorer alone can see the actual traffic for that check.
+
+The problem is still fast crossings. Traffic guard stops rose from 94 to 113, and 106 of those 113 came while already evading. Keep V5 in simulation. The separate [robot detector pilot](https://github.com/Antigro09/Custom-Vision/blob/main/docs/ROBOT-PILOT.md) is learning image boxes. We still need mounted-camera tests of association, range, latency and stopping distance before connecting real tracks.
