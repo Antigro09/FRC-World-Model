@@ -1,5 +1,7 @@
 # FRC-World-Model
 
+[Real Kitbot motion replay, output adaptation and fallback](docs/DRIVE_TRANSFER.md)
+
 [Jetson startup, real camera benchmark and live motion display](docs/JETSON.md) · [Measured Jetson performance](docs/JETSON_RESULTS.md)
 
 [Opponent trajectory replay and integration](docs/TRAFFIC.md) compares pickup, strafe and hold in shadow mode.

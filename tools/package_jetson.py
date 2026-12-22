@@ -15,6 +15,7 @@ DEPLOY = ROOT / "deploy/jetson"
 MODULES = (
     "__init__",
     "jetson_shadow",
+    "drive_transfer",
     "forecast_cuda",
     "jetson_runtime",
     "bindings",

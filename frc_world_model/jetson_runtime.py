@@ -283,11 +283,19 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--package", type=Path, required=True)
     p.add_argument("--cuda-library", type=Path)
+    p.add_argument(
+        "--motion-review", type=Path, help="Optional real-log XY head, shadow only"
+    )
     p.add_argument("--team", type=int, default=1086)
     p.add_argument("--root", default="/CustomVision/jetson-objects")
     p.add_argument("--port", type=int, default=5802)
     args = p.parse_args()
     model = Predictor(args.package, cuda_library=args.cuda_library)
+    if args.motion_review:
+        from .drive_transfer import MotionReview
+        from .jetson_shadow import hashes
+
+        model = MotionReview(model, args.motion_review, hashes(args.package))
     prepare_process()
     runtime, sub = connect(model, team=args.team, root=args.root)
     server = dashboard(runtime, args.port)
