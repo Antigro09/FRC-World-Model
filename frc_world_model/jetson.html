@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion · 1086</title>
+<style>
+:root{color-scheme:dark;--muted:#a7b6be;--green:#79e4bd;--gold:#ffbf69;--line:#34424b;font:16px system-ui,sans-serif;background:#10171c;color:#e9f1f4}
+*{box-sizing:border-box}body{margin:0 auto;padding:0 5vw;max-width:1300px}
+header,footer,.legend,.row{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+header,footer{padding:22px 0;justify-content:space-between;font-size:.92rem}
+header{border-bottom:1px solid var(--line)}header b{letter-spacing:.1em}a{color:var(--green);text-underline-offset:4px}
+main{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(250px,1fr);gap:4vw;align-items:start}
+h1{font-size:clamp(1.5rem,3vw,2.3rem);font-weight:580;letter-spacing:-.03em;margin:34px 0 6px}
+p,footer,dt{color:var(--muted);line-height:1.5}p{margin:6px 0 20px}
+#status{display:flex;align-items:center;gap:.6rem}#status:before{content:"";height:9px;width:9px;border-radius:50%;background:var(--gold)}
+#status.ok:before{background:var(--green)}#plot{background:#141e24;border:1px solid var(--line)}
+svg{display:block;width:100%;height:auto}svg text{fill:var(--muted);font-size:14px}
+.legend{padding:16px 0;color:var(--muted);font-size:.9rem}
+.legend span:before{display:inline-block;width:21px;content:"";margin-right:8px;vertical-align:middle;border-bottom:3px solid var(--green)}
+.legend span+span:before{border-bottom:3px dashed var(--gold)}
+h2{font-size:1.02rem;font-weight:600;margin:0}aside{padding:40px 0 10px}
+dl{margin:10px 0 26px}.row{border-bottom:1px solid var(--line);padding:13px 0;justify-content:space-between;gap:4px}
+dd{margin:0;font:500 .96rem ui-monospace,monospace}footer{border-top:1px solid var(--line)}
+@media(max-width:730px){main{display:block}aside{padding-top:5px}header{gap:10px}body{padding:0 4vw}}
+</style>
+<header><b>1086 &nbsp; / &nbsp; MOTION</b><span id="status" role="status">Connecting</span><span id="mode">Read only</span></header>
+<main>
+<section>
+<h1>Two possible paths</h1>
+<p>Predicted motion over 160 ms. Each dot is one 20 ms drive cycle.</p>
+<div id="plot">
+<svg viewBox="0 0 580 394" aria-label="Motion relative to the current pose, forward up, left to the left" role="img">
+<defs><pattern id="grid" x="40" y="20" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M0 50V0H50" fill="none" stroke="#34424b"/></pattern></defs>
+<path d="M40 20H540V370H40Z" fill="url(#grid)"/>
+<path d="M290 20V369M40 270H540" stroke="#576872" stroke-width="1.5"/>
+<text x="302" y="39">Forward</text><text x="40" y="263">Left</text>
+<path d="M290 260l-8 18 8-4 8 4Z" fill="#f0f6f8"/>
+<text id="scale" x="540" y="387" text-anchor="end">2 cm per square</text>
+<g id="lines"></g><text id="empty" x="290" y="155" text-anchor="middle">Waiting for drive history</text>
+</svg></div>
+<div class="legend"><span>Keep last request</span><span>Request zero</span></div>
+</section>
+<aside>
+<h2>Robot input</h2>
+<dl>
+<div class="row"><dt>NetworkTables</dt><dd id="nt">—</dd></div>
+<div class="row"><dt>Drive history</dt><dd id="rows">—</dd></div>
+<div class="row"><dt>Robot tracks</dt><dd id="traffic">—</dd></div>
+</dl>
+<h2>World model</h2>
+<dl>
+<div class="row"><dt>Engine</dt><dd id="backend">—</dd></div>
+<div class="row"><dt>Last forecast</dt><dd id="inference">—</dd></div>
+<div class="row"><dt>Last processing time</dt><dd id="time">—</dd></div>
+<div class="row"><dt>Within budget</dt><dd id="count">—</dd></div>
+<div class="row"><dt>Late, discarded</dt><dd id="missed">—</dd></div>
+</dl>
+<p id="help">The simulation-trained model compares requests locally. The roboRIO keeps control.</p>
+</aside>
+</main>
+<footer><span>DriveV1 &nbsp; / &nbsp; 50 Hz input &nbsp; / &nbsp; 15 ms processing budget</span><span>Predictions cannot command motors</span></footer>
+<script>
+const el=id=>document.getElementById(id), put=(id,v)=>el(id).textContent=v
+function draw(f,reason){
+  const lines=el('lines')
+  lines.replaceChildren()
+  put('empty',f?'':reason)
+  if(!f)return
+  const [x,y,h]=f.origin, c=Math.cos(h),s=Math.sin(h)
+  const project=([a,b])=>[s*(a-x)-c*(b-y),-c*(a-x)-s*(b-y)]
+  const pts=['keep_last_request','request_zero'].map(key=>f.candidates[key].map(project))
+  const extent=Math.max(...pts.flat(2).map(Math.abs))
+  const unit=Math.max(2,Math.ceil(extent*100/1.8))
+  put('scale',unit+' cm per square')
+  function append(name,attrs){
+    let item=document.createElementNS('http://www.w3.org/2000/svg',name)
+    for(const [key,v] of Object.entries(attrs))item.setAttribute(key,v)
+    lines.appendChild(item)
+  }
+  pts.forEach((path,i)=>{
+    const color=i?'#ffbf69':'#79e4bd', coords=path.map(([a,b])=>[290+a*5000/unit,270+b*5000/unit])
+    append('polyline',{points:'290,270 '+coords.join(' '),fill:'none',stroke:color,'stroke-width':i?2:3,'stroke-dasharray':i?'5 4':'none'})
+    for(const [cx,cy] of coords)append('circle',{cx,cy,r:i?2:3,fill:color})
+  })
+}
+let last=0
+async function tick(){
+  try{
+    const r=await fetch('/api/status',{cache:'no-store',signal:AbortSignal.timeout(900)})
+    if(!r.ok)throw Error(r.status)
+    const s=await r.json(),f=s.forecast,t=s.timing_ms,c=s.counters
+    put('mode',s.simulation?'Loopback simulation':'Read only')
+    put('status',s.reason);el('status').classList.toggle('ok',!!f)
+    put('nt',s.connected?'Connected':'Offline');put('rows',s.history+' / 16')
+    put('traffic',f?.traffic.tracks?f.traffic.tracks.length+' · '+f.traffic.status:'Unavailable')
+    put('backend',s.backend==='cuda-graph'?'CUDA graph':'CPU')
+    put('inference',t?t.model.toFixed(2)+' ms':'—');put('time',t?t.processing.toFixed(2)+' ms':'—')
+    put('count',(c.accepted||0)+' / '+(c.attempts||0));put('missed',c.late||0)
+    draw(f,s.reason);last=performance.now()
+  }catch{
+    draw(null,'Feed offline');put('status','Feed offline');el('status').classList.remove('ok')
+    for(const id of ['nt','rows','traffic','backend','inference','time','count','missed'])put(id,'—')
+  }
+  setTimeout(tick,100)
+}
+setInterval(()=>{if(performance.now()-last>275)draw(null,'Waiting for an update')},100)
+tick()
+</script>
+</html>

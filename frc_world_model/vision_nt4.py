@@ -15,9 +15,11 @@ class PyntcoreAdapter:
     NT4 protocol can share a robot server with independently versioned clients.
     Missing dependency, connection-listener or timestamp API fails closed.
     """
-    def __init__(self, sources, *, server, port=5810, identity="FRC-World-Model-shadow",
+    def __init__(self, sources, *, server=None, team=None, port=5810, identity="FRC-World-Model-shadow",
                  poll_storage=32, periodic_s=.01, ntcore_module=None, package_version=None):
-        if (not server or not isinstance(server, str) or len(server) > 256
+        by_team = type(team) is int and 1 <= team <= 99999 and server is None
+        by_host = team is None and isinstance(server, str) and 1 <= len(server) <= 256
+        if (not (by_team or by_host)
                 or type(port) is not int or not 1 <= port <= 65535
                 or type(poll_storage) is not int or not 2 <= poll_storage <= 128
                 or type(periodic_s) not in (int, float) or not math.isfinite(periodic_s)
@@ -49,7 +51,10 @@ class PyntcoreAdapter:
                                                   keepDuplicates=True, pollStorage=poll_storage)
             for source in sources:
                 self._subscribers[source] = self._instance.getStringTopic(source.topic).subscribe("", options)
-            self._instance.setServer(server, port)
+            if by_team:
+                self._instance.setServerTeam(team, port)
+            else:
+                self._instance.setServer(server, port)
             self._instance.startClient4(identity)
         except Exception as error:
             self.close()

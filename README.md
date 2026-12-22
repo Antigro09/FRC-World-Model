@@ -1,14 +1,16 @@
 # FRC-World-Model
 
+[Jetson startup, real camera benchmark and live motion display](docs/JETSON.md) · [Measured Jetson performance](docs/JETSON_RESULTS.md)
+
 [Opponent trajectory replay and integration](docs/TRAFFIC.md) compares pickup, strafe and hold in shadow mode.
 
 [LiveSim synthetic pickup prediction and training](docs/SIM_PICKUP.md) runs separately from the robot-facing forecast service.
 
-[Kitbot recording, training and results](docs/KITBOT.md) · [1086 home practice program](../FRC-Swerve-Kitbot/README.md) · [Stereo dataset](../Custom-Vision/docs/FUEL.md)
+[Kitbot recording, training and results](docs/KITBOT.md) · [1086 home practice program](https://github.com/Antigro09/FRC-Swerve-Kitbot) · [Stereo dataset](https://github.com/Antigro09/Custom-Vision/blob/main/docs/FUEL.md)
 
 Bounded adaptive task recommendations and frozen action-conditioned prediction
 for **offline replay and shadow review**. Software integration is limited to simulation, replay and shadow review.
-Hardware deployment and motion remain on hold. Source: [Antigro09/FRC-World-Model](https://github.com/Antigro09/FRC-World-Model).
+The Jetson can run the two-candidate motion comparison. Learned drive control remains disabled. See [Antigro09/FRC-World-Model](https://github.com/Antigro09/FRC-World-Model).
 
 The decision service proposes which supplied high-level task to consider next.
 It ranks pickup, score, transit and hold candidates using measured prerequisites,
@@ -92,10 +94,7 @@ Consult `docs/PROVENANCE.md`, `docs/DATA.md`, `docs/BINDINGS.md`,
 `docs/TARGETS.md`, `docs/SHADOW_RUNBOOK.md` and `docs/VALIDATION.md` for the
 source mapping, deviations, replay contract and remaining evidence gates.
 
-No real authorized FRC logs, independent labels, pickup outcomes, robot
-footprint/stopping/delay/mechanism tolerances, approved calibration sessions or
-Jetson inventory were supplied. Consequently forecasts and ranking remain
-advisory. External object tracks remain analytical; pickup heads are disabled.
+The Jetson bench run measures compute. Real drive logs with independent labels, verified pickup outcomes, stopping and mechanism tolerances and held-out calibration sessions are still required to judge physical prediction accuracy. Forecasts and rankings remain advisory. External object tracks remain analytical; pickup heads are disabled.
 
 The next smallest step is review of the code and exact exported contract, then
 an authorized short robot-owned log with accepted commands and complete causal

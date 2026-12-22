@@ -241,3 +241,55 @@ def test_object_capture_selection_and_compact_references_are_coherent(corruption
         payload["objects"]["targets"][0]["detection_index"] = 999
     with pytest.raises(ContractError):
         decode_coherent(receipt())
+
+
+@pytest.mark.parametrize("fence", ["none", "reconnect", "loss", "expiry", "close", "overflow"])
+def test_validation_does_not_block_motion_and_rechecks_fences(monkeypatch, fence):
+    inbox, clock = inbox_clock(map_capture=lambda _, capture: capture, capacity=1)
+    ready(inbox, clock)
+    gate, entered, observed = threading.Event(), threading.Event(), threading.Event()
+    accepted, results = [], []
+
+    def delay(receipt, size):
+        entered.set()
+        assert gate.wait(4)
+        return decode_coherent(receipt, size)
+
+    monkeypatch.setattr("frc_world_model.vision_inbox.decode_coherent", delay)
+    assert inbox.offer(VisionReceipt(SOURCE, json.dumps(packet(3)), clock.advance(), 30, 1))
+    validating = threading.Thread(target=lambda: accepted.extend(inbox.process(1)))
+
+    def read():
+        results.append(trace(inbox))
+        observed.set()
+
+    checking = threading.Thread(target=read)
+    validating.start()
+    try:
+        assert entered.wait(2)
+        checking.start()
+        assert observed.wait(1), "a validation held up the motion loop"
+        assert results[0]["eligible_at_robot_cutoff"] and results[0]["frame_id"] == 2
+        if fence == "reconnect":
+            inbox.connection(False, 2)
+            inbox.connection(True, 3)
+        elif fence == "loss":
+            inbox.loss(SOURCE)
+        elif fence == "expiry":
+            clock.advance(100_000_000)
+        elif fence == "close":
+            inbox.close()
+        elif fence == "overflow":
+            assert inbox.offer(VisionReceipt(SOURCE, json.dumps(packet(4)), clock.advance(), 40, 1))
+    finally:
+        gate.set()
+        validating.join(2)
+        if checking.ident is not None:
+            checking.join(2)
+    assert not validating.is_alive()
+    if fence == "none":
+        assert len(accepted) == 1 and trace(inbox)["frame_id"] == 3
+    else:
+        assert not accepted
+        assert not trace(inbox)["eligible_at_robot_cutoff"]
+        assert inbox.diagnostics()["counters"]["stale_or_fenced_receipt"] == 1

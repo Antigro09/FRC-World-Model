@@ -9,3 +9,8 @@ artifacts/
 vendor/reference/**/assets/
 vendor/reference/**/scripts/img/
 vendor/reference/**/*.png
+
+# Local FP32 rollout and compiled inference packages
+*.f32
+*.onnx
+*.so

@@ -177,6 +177,7 @@ class VisionInbox:
         self.map_capture = map_capture or (lambda source, capture: None)
         self._states = {source: _State() for source in self.sources}
         self._queue, self._counts, self._lock = deque(), Counter(), threading.RLock()
+        self._consumer = threading.Lock()
         self._connected, self._epoch, self._closed = False, -1, False
 
     def _clear(self, state, reason, *, barrier=None, adopt=False):
@@ -229,82 +230,102 @@ class VisionInbox:
             self._counts["offered"] += 1
             return True
 
+    def _fresh(self, receipt, now):
+        stamp = receipt.receipt_monotonic_ns
+        return (not self._closed and self._connected and receipt.connection_epoch == self._epoch
+                and type(stamp) is int and 0 <= now - stamp < self.receipt_timeout_ns
+                and stamp > self._states[receipt.source].loss_barrier_ns)
+
     def process(self, maximum=16):
         if type(maximum) is not int or not 1 <= maximum <= 128:
             raise ValueError("bounded vision processing quantum required")
         accepted = []
-        with self._lock:
-            now = self.now_ns()
+        # Serialize consumers only. The motion loop can use the last validated
+        # observation (subject to expiry) while the next JSON is being checked.
+        with self._consumer:
             for _ in range(maximum):
-                if not self._queue:
-                    break
-                receipt = self._queue.popleft()
-                state = self._states[receipt.source]
-                if (receipt.connection_epoch != self._epoch or not self._connected
-                        or type(receipt.receipt_monotonic_ns) is not int
-                        or not 0 <= now - receipt.receipt_monotonic_ns < self.receipt_timeout_ns
-                        or receipt.receipt_monotonic_ns <= state.loss_barrier_ns):
-                    self._counts["stale_or_fenced_receipt"] += 1
-                    continue
-                state.last_activity_ns = receipt.receipt_monotonic_ns
+                with self._lock:
+                    if not self._queue:
+                        break
+                    receipt = self._queue[0]
+                    if not self._fresh(receipt, self.now_ns()):
+                        self._queue.popleft()
+                        self._counts["stale_or_fenced_receipt"] += 1
+                        continue
                 try:
                     packet = decode_coherent(receipt, self.max_bytes)
                 except ContractError:
-                    self.loss(receipt.source, "malformed_packet", now_ns=now)
-                    continue
-                if state.failed or packet["boot_id"] in state.retired:
-                    self._counts["retired_or_failed_boot"] += 1
-                    continue
-                if state.boot != packet["boot_id"]:
-                    if state.boot is not None and state.boot not in state.retired:
+                    packet = None
+                with self._lock:
+                    # Leaving the receipt queued lets a loss, reconnect, overflow
+                    # or shutdown evict it, even during validation. Never commit
+                    # an old result or let its error discard a newer session.
+                    if not self._queue or self._queue[0] is not receipt:
+                        self._counts["stale_or_fenced_receipt"] += 1
+                        continue
+                    self._queue.popleft()
+                    now = self.now_ns()
+                    if not self._fresh(receipt, now):
+                        self._counts["stale_or_fenced_receipt"] += 1
+                        continue
+                    state = self._states[receipt.source]
+                    state.last_activity_ns = receipt.receipt_monotonic_ns
+                    if packet is None:
+                        self.loss(receipt.source, "malformed_packet", now_ns=now)
+                        continue
+                    if state.failed or packet["boot_id"] in state.retired:
+                        self._counts["retired_or_failed_boot"] += 1
+                        continue
+                    if state.boot != packet["boot_id"]:
+                        if state.boot is not None and state.boot not in state.retired:
+                            if len(state.retired) >= self.max_retired_boots:
+                                state.failed = True
+                                self._clear(state, "retirement_limit")
+                                continue
+                            state.retired.add(state.boot)
+                        retired, barrier = state.retired, state.loss_barrier_ns
+                        state = self._states[receipt.source] = _State(boot=packet["boot_id"], retired=retired, loss_barrier_ns=barrier)
+                    revisions = tuple(packet[k] for k in ("calibration_revision", "mount_revision", "field_layout_revision"))
+                    if state.revisions is not None and revisions != state.revisions:
+                        self._clear(state, "revision_changed_without_boot", adopt=True)
+                        # A corrupted boot cannot resume by reverting its revisions.
                         if len(state.retired) >= self.max_retired_boots:
                             state.failed = True
-                            self._clear(state, "retirement_limit")
-                            continue
-                        state.retired.add(state.boot)
-                    retired, barrier = state.retired, state.loss_barrier_ns
-                    state = self._states[receipt.source] = _State(boot=packet["boot_id"], retired=retired, loss_barrier_ns=barrier)
-                revisions = tuple(packet[k] for k in ("calibration_revision", "mount_revision", "field_layout_revision"))
-                if state.revisions is not None and revisions != state.revisions:
-                    self._clear(state, "revision_changed_without_boot", adopt=True)
-                    # A corrupted boot cannot resume by reverting its revisions.
-                    if len(state.retired) >= self.max_retired_boots:
-                        state.failed = True
-                    else:
-                        state.retired.add(state.boot)
-                    self._counts["revision_changed_without_boot"] += 1
-                    continue
-                if packet["packet_seq"] <= state.sequence or packet["frame_id"] < state.frame or receipt.transport_timestamp_us <= state.nt_stamp or receipt.transport_timestamp_us <= 0:
-                    self._counts["duplicate_or_reordered"] += 1
-                    continue
-                prior_frame, prior_capture, prior_families = state.frame, state.capture, state.families
-                state.sequence, state.frame, state.nt_stamp = packet["packet_seq"], packet["frame_id"], receipt.transport_timestamp_us
-                state.revisions, state.last_accepted_ns = revisions, receipt.receipt_monotonic_ns
-                state.advancement = min(2, state.advancement + 1)
-                state.tombstones = {frame for frame in state.tombstones if frame >= state.frame}
-                families = _families(packet)
-                invalid = (not packet["connected"] or packet["error"] is not None or not packet["detections"]
-                    or (prior_frame == state.frame and not prior_families.issubset(families)))
-                if invalid:
-                    self._clear(state, "invalidation")
-                    self._counts["invalidation"] += 1
-                    continue
-                if state.frame in state.tombstones:
-                    self._clear(state, "tombstoned_frame")
-                    self._counts["tombstoned_frame"] += 1
-                    continue
-                if packet["capture_monotonic_us"] <= prior_capture or (prior_frame == state.frame and state.capture >= 0):
-                    self._counts["duplicate_capture"] += 1
-                    continue
-                state.capture = packet["capture_monotonic_us"]
-                if state.advancement < 2:
-                    state.status = "pending_advancing_publication"
-                    continue
-                state.observation, state.families = (receipt, packet), families
-                state.last_usable_ns, state.status = receipt.receipt_monotonic_ns, "observed"
-                self._counts["observed"] += 1
-                accepted.append(receipt)
-            self.expire(now)
+                        else:
+                            state.retired.add(state.boot)
+                        self._counts["revision_changed_without_boot"] += 1
+                        continue
+                    if packet["packet_seq"] <= state.sequence or packet["frame_id"] < state.frame or receipt.transport_timestamp_us <= state.nt_stamp or receipt.transport_timestamp_us <= 0:
+                        self._counts["duplicate_or_reordered"] += 1
+                        continue
+                    prior_frame, prior_capture, prior_families = state.frame, state.capture, state.families
+                    state.sequence, state.frame, state.nt_stamp = packet["packet_seq"], packet["frame_id"], receipt.transport_timestamp_us
+                    state.revisions, state.last_accepted_ns = revisions, receipt.receipt_monotonic_ns
+                    state.advancement = min(2, state.advancement + 1)
+                    state.tombstones = {frame for frame in state.tombstones if frame >= state.frame}
+                    families = _families(packet)
+                    invalid = (not packet["connected"] or packet["error"] is not None or not packet["detections"]
+                        or (prior_frame == state.frame and not prior_families.issubset(families)))
+                    if invalid:
+                        self._clear(state, "invalidation")
+                        self._counts["invalidation"] += 1
+                        continue
+                    if state.frame in state.tombstones:
+                        self._clear(state, "tombstoned_frame")
+                        self._counts["tombstoned_frame"] += 1
+                        continue
+                    if packet["capture_monotonic_us"] <= prior_capture or (prior_frame == state.frame and state.capture >= 0):
+                        self._counts["duplicate_capture"] += 1
+                        continue
+                    state.capture = packet["capture_monotonic_us"]
+                    if state.advancement < 2:
+                        state.status = "pending_advancing_publication"
+                        continue
+                    state.observation, state.families = (receipt, packet), families
+                    state.last_usable_ns, state.status = receipt.receipt_monotonic_ns, "observed"
+                    self._counts["observed"] += 1
+                    accepted.append(receipt)
+            self.expire()
         return tuple(accepted)
 
     def expire(self, now_ns=None):

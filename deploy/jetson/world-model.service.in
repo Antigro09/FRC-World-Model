@@ -1,0 +1,24 @@
+[Unit]
+Description=1086 motion forecasts (local, read only)
+After=local-fs.target nv.service network.target custom-vision.service
+StartLimitIntervalSec=600
+StartLimitBurst=6
+
+[Service]
+User=@USER@
+SupplementaryGroups=video render
+WorkingDirectory=/opt/1086-world
+Environment=PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+Environment=PYTHONPATH=/opt/1086-world/vendor:/opt/1086-world/python
+ExecStartPre=/usr/bin/sha256sum -c --quiet SHA256SUMS
+ExecStart=/opt/1086-world/start
+Restart=on-failure
+RestartSec=8
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

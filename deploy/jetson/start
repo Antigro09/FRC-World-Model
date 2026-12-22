@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+cd /opt/1086-world
+# Only request the second CPU cluster on the six-core board we tested.
+if [[ $(nproc --all) == 6 ]] && taskset -pc 4,5 $$ >/dev/null 2>&1; then
+    echo 'Using CPUs 4 and 5 for motion'
+fi
+# This is a scheduler hint for this process, never a system clock change.
+if command -v uclampset >/dev/null && uclampset -m 896 -p $$ >/dev/null 2>&1; then
+    echo 'Enabled motion CPU utilization hint'
+fi
+exec /usr/bin/python3 -m frc_world_model.jetson_runtime --package model --cuda-library libforecast.so --team 1086

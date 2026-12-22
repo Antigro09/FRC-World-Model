@@ -1,0 +1,1847 @@
+{
+  "scope": "Bench only. The Brio is live. All drive rows and stereo observations are simulated. No roboRIO or control.",
+  "machine": {
+    "soc": "Jetson Orin Nano Super 8 GB",
+    "power_mode": "MAXN_SUPER",
+    "l4t": "36.4.7",
+    "tensorrt": "10.3",
+    "cam": "Brio 101 MJPEG 1280x720 30 Hz",
+    "detector": "V8 FUEL + robot, 512 FP16, grouped FUEL and temporal robots",
+    "gpu_minimum_mhz": 1020
+  },
+  "run_notes": {
+    "cpu_split_trial": "The initial setting applied a partial CPU mask. Applied all camera userspace threads at 9 s. No samples removed.",
+    "java_simulation": "Mac Java server. Wi-Fi and SSH forwarding. The client ran on the Jetson. No injected stereo in Java tests.",
+    "final_installed": "10 min simulation process on the installed bits, with live V8 on the same board. The team subscriber was idle."
+  },
+  "durations": "All p50_p95_p99_max arrays are milliseconds. Counts include rejected processing attempts. No sum of concurrent percentiles.",
+  "pytorch_original": {
+    "samples": 60,
+    "warmup": 3,
+    "timings": {
+      "end_to_end_ms": {
+        "max": 80.842356,
+        "p50": 76.249007,
+        "p95": 78.927029,
+        "p99": 79.709082
+      },
+      "native_inference_ms": {
+        "max": 79.806999,
+        "p50": 75.165011,
+        "p95": 77.851833,
+        "p99": 78.609791
+      },
+      "queue_ms": {
+        "max": 0.497871,
+        "p50": 0.133371,
+        "p95": 0.184794,
+        "p99": 0.402579
+      },
+      "serialization_ms": {
+        "max": 1.01475,
+        "p50": 0.95024,
+        "p95": 0.996382,
+        "p99": 1.001311
+      }
+    },
+    "simultaneous_vision_load": "unrun"
+  },
+  "reference": {
+    "onnx": {
+      "backend": "cpu",
+      "windows": 512,
+      "scalars": 147456,
+      "max_error": 2.384185791015625e-06,
+      "mean_error": 1.043471584694089e-07
+    },
+    "cuda": {
+      "backend": "cuda-graph",
+      "windows": 512,
+      "scalars": 147456,
+      "max_error": 2.2649765014648438e-06,
+      "mean_error": 9.493527386439382e-08
+    },
+    "max_absolute_tolerance": 2e-05,
+    "cuda_compute_sanitizer_memcheck_errors": 0
+  },
+  "processing_only": {
+    "onnx_sequential": {
+      "wm_step_ms": {
+        "p50_p95_p99_max": [
+          12.677751,
+          13.874395,
+          15.024094,
+          16.790771
+        ],
+        "count": 3000,
+        "at_least_15ms": 33,
+        "at_least_20ms": 0
+      },
+      "wm_from_due_ms": {
+        "p50_p95_p99_max": [
+          12.795541,
+          14.030367,
+          15.341885,
+          16.886386
+        ],
+        "count": 3000,
+        "at_least_15ms": 41,
+        "at_least_20ms": 0
+      },
+      "boot_id_stable": true,
+      "vision_fps": 29.916206,
+      "reader_skips": 0,
+      "max_reference_error": 7.152557373046875e-07,
+      "vision": {
+        "gpu_step_ms": {
+          "p50_p95_p99_max": [
+            4.096779,
+            5.387975,
+            7.277387,
+            10.408831
+          ],
+          "count": 1794,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "detector_ms": {
+          "p50_p95_p99_max": [
+            4.711512,
+            6.211526,
+            7.914213,
+            10.944144
+          ],
+          "count": 1794,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "latency_ms": {
+          "p50_p95_p99_max": [
+            5.117651,
+            6.714627,
+            8.319719,
+            11.268206
+          ],
+          "count": 1794,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        }
+      },
+      "tegrastats": {
+        "sample_period_s": 1,
+        "readings": 60,
+        "mean_input_w": 7.208433,
+        "peak_sampled_input_w": 7.575,
+        "peak_junction_c": 47.281,
+        "peak_gpu_c": 47.281
+      }
+    },
+    "onnx_batched": {
+      "wm_step_ms": {
+        "p50_p95_p99_max": [
+          12.417703,
+          13.804851,
+          14.666313,
+          18.031308
+        ],
+        "count": 3000,
+        "at_least_15ms": 16,
+        "at_least_20ms": 0
+      },
+      "wm_from_due_ms": {
+        "p50_p95_p99_max": [
+          12.54812,
+          13.945249,
+          14.813617,
+          18.159268
+        ],
+        "count": 3000,
+        "at_least_15ms": 23,
+        "at_least_20ms": 0
+      },
+      "boot_id_stable": true,
+      "vision_fps": 29.921079,
+      "reader_skips": 0,
+      "max_reference_error": 7.152557373046875e-07,
+      "vision": {
+        "gpu_step_ms": {
+          "p50_p95_p99_max": [
+            4.094022,
+            5.510802,
+            7.441101,
+            8.251974
+          ],
+          "count": 1795,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "detector_ms": {
+          "p50_p95_p99_max": [
+            4.722686,
+            6.369737,
+            8.194589,
+            15.110839
+          ],
+          "count": 1795,
+          "at_least_15ms": 1,
+          "at_least_20ms": 0
+        },
+        "latency_ms": {
+          "p50_p95_p99_max": [
+            5.132354,
+            6.82013,
+            8.645247,
+            15.474403
+          ],
+          "count": 1795,
+          "at_least_15ms": 1,
+          "at_least_20ms": 0
+        }
+      },
+      "tegrastats": {
+        "sample_period_s": 1,
+        "readings": 60,
+        "mean_input_w": 7.062,
+        "peak_sampled_input_w": 7.308,
+        "peak_junction_c": 47.562,
+        "peak_gpu_c": 47.562
+      }
+    },
+    "onnx_cpu45_768": {
+      "wm_step_ms": {
+        "p50_p95_p99_max": [
+          8.653451,
+          9.736816,
+          10.788212,
+          16.510089
+        ],
+        "count": 4500,
+        "at_least_15ms": 2,
+        "at_least_20ms": 0
+      },
+      "wm_from_due_ms": {
+        "p50_p95_p99_max": [
+          8.755021,
+          9.892269,
+          11.009842,
+          16.608597
+        ],
+        "count": 4500,
+        "at_least_15ms": 2,
+        "at_least_20ms": 0
+      },
+      "boot_id_stable": true,
+      "vision_fps": 29.919556,
+      "reader_skips": 0,
+      "max_reference_error": 7.152557373046875e-07,
+      "vision": {
+        "gpu_step_ms": {
+          "p50_p95_p99_max": [
+            4.107887,
+            5.276472,
+            7.299226,
+            9.773238
+          ],
+          "count": 2693,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "detector_ms": {
+          "p50_p95_p99_max": [
+            4.750871,
+            6.075426,
+            7.944592,
+            10.220335
+          ],
+          "count": 2693,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "latency_ms": {
+          "p50_p95_p99_max": [
+            5.161689,
+            6.508092,
+            8.362547,
+            10.587576
+          ],
+          "count": 2693,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        }
+      },
+      "tegrastats": {
+        "sample_period_s": 1,
+        "readings": 90,
+        "mean_input_w": 7.077333,
+        "peak_sampled_input_w": 7.268,
+        "peak_junction_c": 47.875,
+        "peak_gpu_c": 47.875
+      }
+    },
+    "onnx_cpu5_1024": {
+      "wm_step_ms": {
+        "p50_p95_p99_max": [
+          7.990778,
+          8.927338,
+          10.304769,
+          17.628424
+        ],
+        "count": 6000,
+        "at_least_15ms": 7,
+        "at_least_20ms": 0
+      },
+      "wm_from_due_ms": {
+        "p50_p95_p99_max": [
+          8.128054,
+          9.330999,
+          13.341978,
+          19.81145
+        ],
+        "count": 6000,
+        "at_least_15ms": 25,
+        "at_least_20ms": 0
+      },
+      "boot_id_stable": true,
+      "vision_fps": 29.925476,
+      "reader_skips": 0,
+      "max_reference_error": 7.152557373046875e-07,
+      "vision": {
+        "gpu_step_ms": {
+          "p50_p95_p99_max": [
+            4.104476,
+            5.550306,
+            7.446962,
+            12.700837
+          ],
+          "count": 3591,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "detector_ms": {
+          "p50_p95_p99_max": [
+            4.739982,
+            6.25217,
+            8.152391,
+            13.639913
+          ],
+          "count": 3591,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "latency_ms": {
+          "p50_p95_p99_max": [
+            5.149332,
+            6.653906,
+            8.570714,
+            13.955794
+          ],
+          "count": 3591,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        }
+      },
+      "tegrastats": {
+        "sample_period_s": 1,
+        "readings": 119,
+        "mean_input_w": 7.090857,
+        "peak_sampled_input_w": 7.388,
+        "peak_junction_c": 47.906,
+        "peak_gpu_c": 47.906
+      }
+    },
+    "cuda_graph": {
+      "backend": "cuda-graph",
+      "wm_step_ms": {
+        "p50_p95_p99_max": [
+          2.510452,
+          4.048713,
+          5.612574,
+          10.571052
+        ],
+        "count": 4500,
+        "at_least_15ms": 0,
+        "at_least_20ms": 0
+      },
+      "wm_from_due_ms": {
+        "p50_p95_p99_max": [
+          2.703471,
+          4.37886,
+          5.979201,
+          13.31754
+        ],
+        "count": 4500,
+        "at_least_15ms": 0,
+        "at_least_20ms": 0
+      },
+      "boot_id_stable": true,
+      "vision_fps": 29.923475,
+      "reader_skips": 0,
+      "max_reference_error": 7.152557373046875e-07,
+      "vision": {
+        "gpu_step_ms": {
+          "p50_p95_p99_max": [
+            4.112377,
+            6.04194,
+            7.698255,
+            10.778368
+          ],
+          "count": 2692,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "detector_ms": {
+          "p50_p95_p99_max": [
+            4.782342,
+            6.769543,
+            8.362644,
+            12.393731
+          ],
+          "count": 2692,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "latency_ms": {
+          "p50_p95_p99_max": [
+            5.202397,
+            7.213705,
+            8.820425,
+            12.741741
+          ],
+          "count": 2692,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        }
+      },
+      "tegrastats": {
+        "sample_period_s": 1,
+        "readings": 89,
+        "mean_input_w": 7.137213,
+        "peak_sampled_input_w": 7.348,
+        "peak_junction_c": 48.0,
+        "peak_gpu_c": 48.0
+      }
+    }
+  },
+  "localhost_nt4": {
+    "initial_short": {
+      "backend": "cuda-graph",
+      "simulated_drive": true,
+      "simulated_stereo": true,
+      "sent": 1000,
+      "counters": {
+        "received": 1000,
+        "coalesced": 0,
+        "attempts": 985,
+        "accepted": 985
+      },
+      "expired_after_silence": true,
+      "disconnected": true,
+      "two_tracks": 982,
+      "vision_counters": {
+        "offered": 500,
+        "observed": 499
+      },
+      "wm": {
+        "model": {
+          "p50_p95_p99_max": [
+            2.49514,
+            4.592713,
+            5.805536,
+            9.323831
+          ],
+          "count": 985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "processing": {
+          "p50_p95_p99_max": [
+            3.734338,
+            5.932457,
+            7.067933,
+            11.201321
+          ],
+          "count": 985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "accepted_to_result": {
+          "p50_p95_p99_max": [
+            4.815,
+            7.2696,
+            8.45796,
+            11.761
+          ],
+          "count": 985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        }
+      },
+      "vision_fps": 29.931357,
+      "reader_skips": 0,
+      "vision": {
+        "gpu_step_ms": {
+          "p50_p95_p99_max": [
+            4.108997,
+            5.69012,
+            6.890261,
+            8.601164
+          ],
+          "count": 599,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "detector_ms": {
+          "p50_p95_p99_max": [
+            4.763863,
+            6.333623,
+            7.781485,
+            9.60753
+          ],
+          "count": 599,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "latency_ms": {
+          "p50_p95_p99_max": [
+            5.171984,
+            6.759791,
+            8.189166,
+            10.033515
+          ],
+          "count": 599,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        }
+      },
+      "tegrastats": {
+        "sample_period_s": 1,
+        "readings": 21,
+        "mean_input_w": 7.290857,
+        "peak_sampled_input_w": 7.428,
+        "peak_junction_c": 47.593,
+        "peak_gpu_c": 47.593
+      }
+    },
+    "before_gc_tuning": {
+      "backend": "cuda-graph",
+      "simulated_drive": true,
+      "simulated_stereo": true,
+      "sent": 9000,
+      "counters": {
+        "received": 9000,
+        "coalesced": 0,
+        "attempts": 8985,
+        "accepted": 8984,
+        "late": 1
+      },
+      "expired_after_silence": true,
+      "disconnected": true,
+      "two_tracks": 8965,
+      "vision_counters": {
+        "offered": 4500,
+        "observed": 4499
+      },
+      "wm": {
+        "model": {
+          "p50_p95_p99_max": [
+            2.459752,
+            4.708765,
+            5.876288,
+            11.681472
+          ],
+          "count": 8985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "processing": {
+          "p50_p95_p99_max": [
+            3.706442,
+            5.992741,
+            7.183693,
+            30.705343
+          ],
+          "count": 8985,
+          "at_least_15ms": 1,
+          "at_least_20ms": 1
+        },
+        "accepted_to_result": {
+          "p50_p95_p99_max": [
+            4.773,
+            7.3412,
+            8.89232,
+            32.04
+          ],
+          "count": 8985,
+          "at_least_15ms": 4,
+          "at_least_20ms": 1
+        }
+      },
+      "vision_fps": 29.925407,
+      "reader_skips": 0,
+      "vision": {
+        "gpu_step_ms": {
+          "p50_p95_p99_max": [
+            4.11193,
+            5.865685,
+            7.528239,
+            10.880796
+          ],
+          "count": 5387,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "detector_ms": {
+          "p50_p95_p99_max": [
+            4.769452,
+            6.760598,
+            8.473293,
+            13.064278
+          ],
+          "count": 5387,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "latency_ms": {
+          "p50_p95_p99_max": [
+            5.168376,
+            7.197012,
+            8.84615,
+            13.347944
+          ],
+          "count": 5387,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        }
+      },
+      "tegrastats": {
+        "sample_period_s": 1,
+        "readings": 180,
+        "mean_input_w": 7.300594,
+        "peak_sampled_input_w": 7.575,
+        "peak_junction_c": 48.031,
+        "peak_gpu_c": 48.031
+      }
+    },
+    "after_gc_tuning": {
+      "backend": "cuda-graph",
+      "simulated_drive": true,
+      "max_gc_pause_ms": 0.625022,
+      "longest_service_samples": [
+        {
+          "model": 10.697595,
+          "processing": 12.342496,
+          "accepted_to_result": 13.255
+        },
+        {
+          "model": 10.499591,
+          "processing": 11.587001,
+          "accepted_to_result": 13.061
+        },
+        {
+          "model": 10.244682,
+          "processing": 11.267419,
+          "accepted_to_result": 12.091
+        }
+      ],
+      "simulated_stereo": true,
+      "sent": 9000,
+      "counters": {
+        "received": 9000,
+        "coalesced": 0,
+        "attempts": 8985,
+        "accepted": 8985
+      },
+      "expired_after_silence": true,
+      "disconnected": true,
+      "two_tracks": 8966,
+      "vision_counters": {
+        "offered": 4500,
+        "observed": 4499
+      },
+      "wm": {
+        "model": {
+          "p50_p95_p99_max": [
+            2.492718,
+            4.452411,
+            5.64979,
+            10.697595
+          ],
+          "count": 8985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "processing": {
+          "p50_p95_p99_max": [
+            3.750621,
+            5.897111,
+            7.289898,
+            12.342496
+          ],
+          "count": 8985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "accepted_to_result": {
+          "p50_p95_p99_max": [
+            4.843,
+            7.2318,
+            8.9918,
+            14.277
+          ],
+          "count": 8985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        }
+      },
+      "vision_fps": 29.927538,
+      "reader_skips": 0,
+      "vision": {
+        "gpu_step_ms": {
+          "p50_p95_p99_max": [
+            4.121668,
+            5.983039,
+            7.527949,
+            9.276921
+          ],
+          "count": 5387,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "detector_ms": {
+          "p50_p95_p99_max": [
+            4.754371,
+            6.657177,
+            8.198929,
+            12.936858
+          ],
+          "count": 5387,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "latency_ms": {
+          "p50_p95_p99_max": [
+            5.151671,
+            7.074297,
+            8.62535,
+            13.312042
+          ],
+          "count": 5387,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        }
+      },
+      "tegrastats": {
+        "sample_period_s": 1,
+        "readings": 181,
+        "mean_input_w": 7.309464,
+        "peak_sampled_input_w": 8.014,
+        "peak_junction_c": 47.968,
+        "peak_gpu_c": 47.968
+      }
+    },
+    "after_reboot": {
+      "backend": "cuda-graph",
+      "simulated_drive": true,
+      "max_gc_pause_ms": 0.684237,
+      "longest_service_samples": [
+        {
+          "model": 2.832636,
+          "processing": 17.963388,
+          "accepted_to_result": 19.408
+        },
+        {
+          "model": 2.94295,
+          "processing": 13.979077,
+          "accepted_to_result": 16.805
+        },
+        {
+          "model": 5.844665,
+          "processing": 13.938923,
+          "accepted_to_result": 15.049
+        }
+      ],
+      "simulated_stereo": true,
+      "sent": 15000,
+      "counters": {
+        "received": 15000,
+        "coalesced": 0,
+        "attempts": 14985,
+        "accepted": 14984,
+        "late": 1
+      },
+      "expired_after_silence": true,
+      "disconnected": true,
+      "two_tracks": 14951,
+      "vision_counters": {
+        "offered": 7500,
+        "observed": 7499
+      },
+      "wm": {
+        "model": {
+          "p50_p95_p99_max": [
+            2.72283,
+            4.759581,
+            6.067688,
+            11.073866
+          ],
+          "count": 14985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "processing": {
+          "p50_p95_p99_max": [
+            4.008205,
+            6.235194,
+            7.844895,
+            17.963388
+          ],
+          "count": 14985,
+          "at_least_15ms": 1,
+          "at_least_20ms": 0
+        },
+        "accepted_to_result": {
+          "p50_p95_p99_max": [
+            5.117,
+            7.7856,
+            9.95764,
+            19.408
+          ],
+          "count": 14985,
+          "at_least_15ms": 9,
+          "at_least_20ms": 0
+        }
+      },
+      "vision_fps": 29.927521,
+      "reader_skips": 0,
+      "vision": {
+        "gpu_step_ms": {
+          "p50_p95_p99_max": [
+            4.108343,
+            6.145431,
+            7.478764,
+            12.034665
+          ],
+          "count": 8979,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "detector_ms": {
+          "p50_p95_p99_max": [
+            4.739477,
+            6.862515,
+            8.202705,
+            13.064501
+          ],
+          "count": 8979,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "latency_ms": {
+          "p50_p95_p99_max": [
+            5.149292,
+            7.309855,
+            8.682493,
+            13.598407
+          ],
+          "count": 8979,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        }
+      },
+      "tegrastats": {
+        "sample_period_s": 1,
+        "readings": 300,
+        "mean_input_w": 7.516923,
+        "peak_sampled_input_w": 8.452,
+        "peak_junction_c": 48.218,
+        "peak_gpu_c": 48.125
+      }
+    },
+    "separate_validation": {
+      "backend": "cuda-graph",
+      "simulated_drive": true,
+      "max_gc_pause_ms": 0.738258,
+      "longest_service_samples": [
+        {
+          "ingress": 0.133157,
+          "model": 18.805735,
+          "traffic": 0.945795,
+          "finalize": 0.276586,
+          "processing": 20.161273,
+          "accepted_to_result": 21.229
+        },
+        {
+          "ingress": 12.206669,
+          "model": 2.77469,
+          "traffic": 0.984578,
+          "finalize": 0.275786,
+          "processing": 16.241723,
+          "accepted_to_result": 17.149
+        },
+        {
+          "ingress": 0.113123,
+          "model": 15.022616,
+          "traffic": 0.583921,
+          "finalize": 0.26116,
+          "processing": 15.98082,
+          "accepted_to_result": 16.744
+        }
+      ],
+      "simulated_stereo": true,
+      "sent": 15000,
+      "counters": {
+        "received": 15000,
+        "coalesced": 0,
+        "attempts": 14985,
+        "accepted": 14982,
+        "late": 3
+      },
+      "expired_after_silence": true,
+      "disconnected": true,
+      "two_tracks": 14881,
+      "vision_counters": {
+        "offered": 7500,
+        "observed": 7499
+      },
+      "wm": {
+        "ingress": {
+          "p50_p95_p99_max": [
+            0.085828,
+            0.166533,
+            0.917214,
+            12.206669
+          ],
+          "count": 14985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "model": {
+          "p50_p95_p99_max": [
+            2.671989,
+            4.54921,
+            5.779531,
+            18.805735
+          ],
+          "count": 14985,
+          "at_least_15ms": 2,
+          "at_least_20ms": 0
+        },
+        "traffic": {
+          "p50_p95_p99_max": [
+            0.627762,
+            1.112921,
+            1.354487,
+            5.043956
+          ],
+          "count": 14985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "finalize": {
+          "p50_p95_p99_max": [
+            0.269578,
+            0.625533,
+            1.415582,
+            5.506898
+          ],
+          "count": 14985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "processing": {
+          "p50_p95_p99_max": [
+            3.954282,
+            5.971723,
+            7.249504,
+            20.161273
+          ],
+          "count": 14985,
+          "at_least_15ms": 3,
+          "at_least_20ms": 1
+        },
+        "accepted_to_result": {
+          "p50_p95_p99_max": [
+            4.989,
+            7.5308,
+            9.06884,
+            21.229
+          ],
+          "count": 14985,
+          "at_least_15ms": 5,
+          "at_least_20ms": 1
+        }
+      },
+      "vision_fps": 29.927738,
+      "reader_skips": 0,
+      "vision": {
+        "gpu_step_ms": {
+          "p50_p95_p99_max": [
+            4.116685,
+            6.071373,
+            7.335242,
+            9.588648
+          ],
+          "count": 8979,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "detector_ms": {
+          "p50_p95_p99_max": [
+            4.76736,
+            6.829776,
+            8.086493,
+            16.058912
+          ],
+          "count": 8979,
+          "at_least_15ms": 1,
+          "at_least_20ms": 0
+        },
+        "latency_ms": {
+          "p50_p95_p99_max": [
+            5.169788,
+            7.234452,
+            8.508124,
+            16.406834
+          ],
+          "count": 8979,
+          "at_least_15ms": 1,
+          "at_least_20ms": 0
+        }
+      },
+      "tegrastats": {
+        "sample_period_s": 1,
+        "readings": 300,
+        "mean_input_w": 7.370923,
+        "peak_sampled_input_w": 7.655,
+        "peak_junction_c": 51.718,
+        "peak_gpu_c": 51.718
+      }
+    },
+    "cpu_split_trial": {
+      "backend": "cuda-graph",
+      "simulated_drive": true,
+      "max_gc_pause_ms": 1.300923,
+      "longest_service_samples": [
+        {
+          "ingress": 0.108165,
+          "model": 2.834799,
+          "traffic": 0.858251,
+          "finalize": 7.171239,
+          "processing": 10.972454,
+          "accepted_to_result": 11.813
+        },
+        {
+          "ingress": 0.153732,
+          "model": 9.361062,
+          "traffic": 0.703182,
+          "finalize": 0.291015,
+          "processing": 10.508991,
+          "accepted_to_result": 11.896
+        },
+        {
+          "ingress": 0.148583,
+          "model": 8.332939,
+          "traffic": 0.59542,
+          "finalize": 0.243755,
+          "processing": 9.320697,
+          "accepted_to_result": 10.848
+        }
+      ],
+      "simulated_stereo": true,
+      "sent": 9000,
+      "counters": {
+        "received": 9000,
+        "coalesced": 0,
+        "attempts": 8985,
+        "accepted": 8985
+      },
+      "expired_after_silence": true,
+      "disconnected": true,
+      "two_tracks": 8925,
+      "vision_counters": {
+        "offered": 4500,
+        "observed": 4499
+      },
+      "wm": {
+        "ingress": {
+          "p50_p95_p99_max": [
+            0.082465,
+            0.150973,
+            0.593418,
+            4.17273
+          ],
+          "count": 8985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "model": {
+          "p50_p95_p99_max": [
+            2.703036,
+            4.50096,
+            5.511232,
+            9.361062
+          ],
+          "count": 8985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "traffic": {
+          "p50_p95_p99_max": [
+            0.669774,
+            1.122777,
+            1.304188,
+            4.337819
+          ],
+          "count": 8985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "finalize": {
+          "p50_p95_p99_max": [
+            0.267526,
+            0.549733,
+            1.206618,
+            7.171239
+          ],
+          "count": 8985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "processing": {
+          "p50_p95_p99_max": [
+            3.924274,
+            5.762626,
+            6.876546,
+            10.972454
+          ],
+          "count": 8985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "accepted_to_result": {
+          "p50_p95_p99_max": [
+            4.949,
+            7.134,
+            8.48596,
+            13.094
+          ],
+          "count": 8985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        }
+      },
+      "vision_fps": 29.927901,
+      "reader_skips": 0,
+      "vision": {
+        "gpu_step_ms": {
+          "p50_p95_p99_max": [
+            4.012732,
+            6.031029,
+            7.325698,
+            8.981276
+          ],
+          "count": 5388,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "detector_ms": {
+          "p50_p95_p99_max": [
+            4.539983,
+            6.608397,
+            7.916717,
+            10.2561
+          ],
+          "count": 5388,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "latency_ms": {
+          "p50_p95_p99_max": [
+            4.860554,
+            6.94132,
+            8.23804,
+            10.536242
+          ],
+          "count": 5388,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        }
+      },
+      "tegrastats": {
+        "sample_period_s": 1,
+        "readings": 181,
+        "mean_input_w": 7.411939,
+        "peak_sampled_input_w": 8.532,
+        "peak_junction_c": 48.0,
+        "peak_gpu_c": 48.0
+      }
+    },
+    "final_installed": {
+      "backend": "cuda-graph",
+      "simulated_drive": true,
+      "max_gc_pause_ms": 0.593079,
+      "longest_service_samples": [
+        {
+          "ingress": 0.114788,
+          "model": 3.84778,
+          "traffic": 10.271872,
+          "finalize": 0.341195,
+          "processing": 14.575635,
+          "accepted_to_result": 17.836
+        },
+        {
+          "ingress": 0.139971,
+          "model": 4.115817,
+          "traffic": 9.93462,
+          "finalize": 0.298024,
+          "processing": 14.488432,
+          "accepted_to_result": 15.408
+        },
+        {
+          "ingress": 0.082818,
+          "model": 11.804912,
+          "traffic": 1.200446,
+          "finalize": 0.51947,
+          "processing": 13.607646,
+          "accepted_to_result": 16.245
+        }
+      ],
+      "simulated_stereo": true,
+      "sent": 30000,
+      "counters": {
+        "received": 30000,
+        "coalesced": 0,
+        "attempts": 29985,
+        "accepted": 29985
+      },
+      "expired_after_silence": true,
+      "disconnected": true,
+      "two_tracks": 29985,
+      "vision_counters": {
+        "offered": 15000,
+        "observed": 14999
+      },
+      "wm": {
+        "ingress": {
+          "p50_p95_p99_max": [
+            0.086274,
+            0.16437,
+            0.896596,
+            6.703536
+          ],
+          "count": 29985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "model": {
+          "p50_p95_p99_max": [
+            2.682274,
+            4.475582,
+            5.631486,
+            11.804912
+          ],
+          "count": 29985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "traffic": {
+          "p50_p95_p99_max": [
+            0.630448,
+            1.135227,
+            1.545577,
+            10.271872
+          ],
+          "count": 29985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "finalize": {
+          "p50_p95_p99_max": [
+            0.270632,
+            0.626417,
+            1.269585,
+            4.701788
+          ],
+          "count": 29985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "processing": {
+          "p50_p95_p99_max": [
+            3.954694,
+            5.95811,
+            7.173633,
+            14.575635
+          ],
+          "count": 29985,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "accepted_to_result": {
+          "p50_p95_p99_max": [
+            5.01,
+            7.41,
+            8.66748,
+            17.836
+          ],
+          "count": 29985,
+          "at_least_15ms": 3,
+          "at_least_20ms": 0
+        }
+      },
+      "vision_fps": 29.927894,
+      "reader_skips": 0,
+      "vision": {
+        "gpu_step_ms": {
+          "p50_p95_p99_max": [
+            4.018566,
+            5.974411,
+            7.379988,
+            10.865094
+          ],
+          "count": 17957,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "detector_ms": {
+          "p50_p95_p99_max": [
+            4.577661,
+            6.588613,
+            8.037492,
+            11.509143
+          ],
+          "count": 17957,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "latency_ms": {
+          "p50_p95_p99_max": [
+            4.904796,
+            6.932537,
+            8.404112,
+            11.779198
+          ],
+          "count": 17957,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        }
+      },
+      "tegrastats": {
+        "sample_period_s": 1,
+        "readings": 598,
+        "mean_input_w": 7.410592,
+        "peak_sampled_input_w": 7.695,
+        "peak_junction_c": 47.812,
+        "peak_gpu_c": 47.812
+      }
+    }
+  },
+  "java_simulation": {
+    "wpilib2026_wifi_ssh": {
+      "simulation": true,
+      "backend": "cuda-graph",
+      "counters": {
+        "received": 3000,
+        "rejected": 15,
+        "coalesced": 2,
+        "attempts": 2913,
+        "accepted": 2913
+      },
+      "expired_before_disconnect": true,
+      "cleared_on_disconnect": true,
+      "gaps_after_accepted_forecasts": 3,
+      "observed_rebuild_sized_gap": true,
+      "ms": {
+        "ingress": {
+          "p50_p95_p99_max": [
+            0.09901,
+            0.161597,
+            0.261288,
+            2.092368
+          ],
+          "count": 2913,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "model": {
+          "p50_p95_p99_max": [
+            2.672062,
+            4.114173,
+            5.192869,
+            7.873328
+          ],
+          "count": 2913,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "traffic": {
+          "p50_p95_p99_max": [
+            0.081089,
+            0.126729,
+            0.182134,
+            1.664677
+          ],
+          "count": 2913,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "finalize": {
+          "p50_p95_p99_max": [
+            0.202949,
+            0.397904,
+            0.581121,
+            2.846883
+          ],
+          "count": 2913,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "processing": {
+          "p50_p95_p99_max": [
+            3.150375,
+            4.648735,
+            5.608951,
+            8.70215
+          ],
+          "count": 2913,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "accepted_to_result": {
+          "p50_p95_p99_max": [
+            15.362,
+            22.06,
+            24.95144,
+            34.21
+          ],
+          "count": 2913,
+          "at_least_15ms": 1543,
+          "at_least_20ms": 453
+        }
+      }
+    },
+    "wpilib2026_wifi_ssh_flush": {
+      "simulation": true,
+      "backend": "cuda-graph",
+      "counters": {
+        "received": 3000,
+        "coalesced": 2,
+        "attempts": 2968,
+        "accepted": 2968
+      },
+      "expired_before_disconnect": true,
+      "cleared_on_disconnect": true,
+      "gaps_after_accepted_forecasts": 3,
+      "observed_rebuild_sized_gap": true,
+      "ms": {
+        "ingress": {
+          "p50_p95_p99_max": [
+            0.097796,
+            0.160581,
+            0.234952,
+            1.110641
+          ],
+          "count": 2968,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "model": {
+          "p50_p95_p99_max": [
+            2.614373,
+            4.020222,
+            5.028667,
+            13.250264
+          ],
+          "count": 2968,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "traffic": {
+          "p50_p95_p99_max": [
+            0.08346,
+            0.129744,
+            0.178116,
+            0.90676
+          ],
+          "count": 2968,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "finalize": {
+          "p50_p95_p99_max": [
+            0.199657,
+            0.390658,
+            0.550962,
+            1.465473
+          ],
+          "count": 2968,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "processing": {
+          "p50_p95_p99_max": [
+            3.078997,
+            4.531256,
+            5.531166,
+            13.698668
+          ],
+          "count": 2968,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "accepted_to_result": {
+          "p50_p95_p99_max": [
+            12.77,
+            17.2836,
+            22.08156,
+            29.551
+          ],
+          "count": 2968,
+          "at_least_15ms": 560,
+          "at_least_20ms": 55
+        }
+      }
+    }
+  },
+  "extra_replay": {
+    "note": "A second detector replayed saved sources during the normal paired workload. first_sample and last_sample index the 1 Hz board monitor. Stress timings include the full 65 seconds.",
+    "stress": {
+      "backend": "cuda-graph",
+      "simulated_drive": true,
+      "max_gc_pause_ms": 0.683793,
+      "longest_service_samples": [
+        {
+          "ingress": 0.135747,
+          "model": 16.951079,
+          "traffic": 1.116571,
+          "finalize": 0.346601,
+          "processing": 18.549998,
+          "accepted_to_result": 20.369
+        },
+        {
+          "ingress": 0.106115,
+          "model": 14.244004,
+          "traffic": 0.954135,
+          "finalize": 0.272999,
+          "processing": 15.577253,
+          "accepted_to_result": 16.352
+        },
+        {
+          "ingress": 0.14586,
+          "model": 8.239661,
+          "traffic": 3.6991,
+          "finalize": 0.306184,
+          "processing": 12.390805,
+          "accepted_to_result": 14.091
+        }
+      ],
+      "simulated_stereo": true,
+      "sent": 3250,
+      "counters": {
+        "received": 3250,
+        "coalesced": 0,
+        "attempts": 3235,
+        "accepted": 3233,
+        "late": 2
+      },
+      "expired_after_silence": true,
+      "disconnected": true,
+      "two_tracks": 3233,
+      "vision_counters": {
+        "offered": 1625,
+        "observed": 1624
+      },
+      "wm": {
+        "ingress": {
+          "p50_p95_p99_max": [
+            0.090819,
+            0.165732,
+            0.80894,
+            4.482831
+          ],
+          "count": 3235,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "model": {
+          "p50_p95_p99_max": [
+            2.768005,
+            5.235649,
+            6.830925,
+            16.951079
+          ],
+          "count": 3235,
+          "at_least_15ms": 1,
+          "at_least_20ms": 0
+        },
+        "traffic": {
+          "p50_p95_p99_max": [
+            0.647952,
+            1.139219,
+            1.680573,
+            5.723056
+          ],
+          "count": 3235,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "finalize": {
+          "p50_p95_p99_max": [
+            0.272999,
+            0.62533,
+            1.350334,
+            3.621339
+          ],
+          "count": 3235,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "processing": {
+          "p50_p95_p99_max": [
+            4.119079,
+            6.74763,
+            8.403827,
+            18.549998
+          ],
+          "count": 3235,
+          "at_least_15ms": 2,
+          "at_least_20ms": 0
+        },
+        "accepted_to_result": {
+          "p50_p95_p99_max": [
+            5.21,
+            8.1441,
+            10.1684,
+            20.369
+          ],
+          "count": 3235,
+          "at_least_15ms": 3,
+          "at_least_20ms": 1
+        }
+      },
+      "vision_fps": 29.928166,
+      "reader_skips": 0,
+      "vision": {
+        "gpu_step_ms": {
+          "p50_p95_p99_max": [
+            4.080102,
+            7.684154,
+            9.717287,
+            12.471288
+          ],
+          "count": 1945,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "detector_ms": {
+          "p50_p95_p99_max": [
+            4.632371,
+            8.235905,
+            10.332413,
+            13.399664
+          ],
+          "count": 1945,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        },
+        "latency_ms": {
+          "p50_p95_p99_max": [
+            4.97046,
+            8.564016,
+            10.649759,
+            13.718328
+          ],
+          "count": 1945,
+          "at_least_15ms": 0,
+          "at_least_20ms": 0
+        }
+      },
+      "tegrastats": {
+        "sample_period_s": 1,
+        "readings": 66,
+        "mean_input_w": 8.063333,
+        "peak_sampled_input_w": 9.737,
+        "peak_junction_c": 48.687,
+        "peak_gpu_c": 48.687
+      }
+    },
+    "parity": {
+      "panels": {
+        "confirm": {
+          "frames": 238,
+          "detections": 80
+        },
+        "motion": {
+          "frames": 470,
+          "detections": 490
+        },
+        "occluded": {
+          "frames": 238,
+          "detections": 74
+        },
+        "turn": {
+          "frames": 115,
+          "detections": 353
+        },
+        "replay": {
+          "frames": 110,
+          "detections": 145
+        }
+      },
+      "seconds": 21.127042,
+      "first_sample": 5,
+      "last_sample": 26
+    }
+  },
+  "one_minute_demo": {
+    "backend": "cuda-graph",
+    "simulated_drive": true,
+    "max_gc_pause_ms": 0.955543,
+    "longest_service_samples": [
+      {
+        "ingress": 0.101507,
+        "model": 2.869477,
+        "traffic": 0.964247,
+        "finalize": 10.155157,
+        "processing": 14.090388,
+        "accepted_to_result": 14.758
+      },
+      {
+        "ingress": 0.094786,
+        "model": 10.628641,
+        "traffic": 0.679824,
+        "finalize": 0.2694470000000013,
+        "processing": 11.672698,
+        "accepted_to_result": 13.238
+      },
+      {
+        "ingress": 4.277448,
+        "model": 4.792436,
+        "traffic": 1.127195,
+        "finalize": 0.5806229999999992,
+        "processing": 10.777702,
+        "accepted_to_result": 11.967
+      }
+    ],
+    "simulated_stereo": true,
+    "sent": 3000,
+    "counters": {
+      "received": 3000,
+      "coalesced": 0,
+      "attempts": 2985,
+      "accepted": 2985
+    },
+    "expired_after_silence": true,
+    "disconnected": true,
+    "two_tracks": 2985,
+    "vision_counters": {
+      "offered": 1500,
+      "observed": 1499
+    },
+    "wm": {
+      "ingress": {
+        "p50_p95_p99_max": [
+          0.082978,
+          0.1649319999999999,
+          0.9593714799999988,
+          4.277448
+        ],
+        "count": 2985,
+        "at_least_15ms": 0,
+        "at_least_20ms": 0
+      },
+      "model": {
+        "p50_p95_p99_max": [
+          2.6752,
+          4.5392969999999995,
+          5.762789880000001,
+          10.628641
+        ],
+        "count": 2985,
+        "at_least_15ms": 0,
+        "at_least_20ms": 0
+      },
+      "traffic": {
+        "p50_p95_p99_max": [
+          0.669905,
+          1.1386453999999997,
+          1.5229528399999988,
+          3.95952
+        ],
+        "count": 2985,
+        "at_least_15ms": 0,
+        "at_least_20ms": 0
+      },
+      "finalize": {
+        "p50_p95_p99_max": [
+          0.27738299999999994,
+          0.6551392000000001,
+          1.1957153999999979,
+          10.155157
+        ],
+        "count": 2985,
+        "at_least_15ms": 0,
+        "at_least_20ms": 0
+      },
+      "processing": {
+        "p50_p95_p99_max": [
+          4.013089,
+          5.991223399999997,
+          7.219303319999999,
+          14.090388
+        ],
+        "count": 2985,
+        "at_least_15ms": 0,
+        "at_least_20ms": 0
+      },
+      "accepted_to_result": {
+        "p50_p95_p99_max": [
+          5.061,
+          7.631199999999997,
+          8.717519999999997,
+          14.758
+        ],
+        "count": 2985,
+        "at_least_15ms": 0,
+        "at_least_20ms": 0
+      }
+    },
+    "vision_fps": 29.927934333979483,
+    "reader_skips": 0,
+    "vision": {
+      "gpu_step_ms": {
+        "p50_p95_p99_max": [
+          4.029393499990874,
+          5.886918999919999,
+          7.1623906501031325,
+          9.92091100010839
+        ],
+        "count": 1796,
+        "at_least_15ms": 0,
+        "at_least_20ms": 0
+      },
+      "detector_ms": {
+        "p50_p95_p99_max": [
+          4.614511500108165,
+          6.476100249926731,
+          7.879586799981553,
+          11.5530470000067
+        ],
+        "count": 1796,
+        "at_least_15ms": 0,
+        "at_least_20ms": 0
+      },
+      "latency_ms": {
+        "p50_p95_p99_max": [
+          4.957000000104017,
+          6.82162050009083,
+          8.350375400027588,
+          11.869951000107903
+        ],
+        "count": 1796,
+        "at_least_15ms": 0,
+        "at_least_20ms": 0
+      }
+    }
+  }
+}

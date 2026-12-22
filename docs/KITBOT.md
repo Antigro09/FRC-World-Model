@@ -1,5 +1,7 @@
 # Train from kitbot practice
 
+The [Jetson motion viewer](JETSON.md) can now read the same 17 values over NT4 on `/WorldModel/DriveV1`. The training log remains the durable record. The viewer drops late predictions and never sends a motion request.
+
 **Start with the measured rules in the robot.** The Jetson estimates FUEL location. The roboRIO evaluates reachable targets, follows one approach and holds. The laptop trains and compares predictors offline. The Orange Pi supplies optional localization. There is no Python, Torch or remote inference call in the 20 ms drive loop.
 
 | Question | Input | Output | Training |
