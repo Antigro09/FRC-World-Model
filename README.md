@@ -1,5 +1,7 @@
 # FRC-World-Model
 
+[FUEL motion, missed detections and World Model Inspector results](docs/FUEL_MOTION.md)
+
 [PCS drive fine-tune and held-out replay](docs/PCS_DRIVE_V2.md) · [Original output adaptation and fallback](docs/DRIVE_TRANSFER.md)
 
 [Jetson startup, real camera benchmark and live motion display](docs/JETSON.md) · [Measured Jetson performance](docs/JETSON_RESULTS.md)
