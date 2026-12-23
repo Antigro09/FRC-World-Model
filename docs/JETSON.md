@@ -4,11 +4,19 @@ The question I wanted to answer was whether the robot could keep looking for FUE
 
 The model learned from simulated drive logs. Both paths are estimates. The real driver and the roboRIO stay in control. Target ranking, A* and the drivetrain never wait for this service. It cannot publish a motor command or select an autonomous routine.
 
+## OAK-D S2 fixed focus
+
+The [OAK configuration and device checks](https://github.com/Antigro09/Custom-Vision/blob/main/docs/OAK-D-S2.md) use the same `/CustomVision/jetson-objects/intake_objects/result` topic. This service validates the pinned schema in `frc_world_model/_contracts/custom-vision-schema2`. Keep it and the digest in `vision_inbox.py` together. The Jetson packaging script copies both. Restart the service after changing the contract because the validator is cached.
+
+The receiver accepts the `oak_aligned_depth` method only with positive optical depth and uncertainty at the box center. A disparity field is invalid for that method. Camera-only surface coordinates are diagnostic. The traffic tracker still needs a current uniquely matched robot face, capture-time drive pose and verified timing. The byte limit applies to the complete message. No fixed FUEL count is required and a multi-ball box cannot become a single metric target.
+
+For an offline check, run `PYTHONPATH=.:../FRC-World-Model .venv/bin/python -m scripts.check_oak_bridge` from the Custom-Vision checkout. It uses generated depth and simulated clock and pose data. The local test face at (2, −0.5) m appears at (3, 1.5) m in the test field. The sparse depth image leaves the approach corridor unknown. This checks the reader and coordinate conversions. It provides no physical accuracy measurement. The motion weights and command permissions stay unchanged.
+
 ## What to open
 
 | On the Jetson | What you should see |
 | --- | --- |
-| [Camera on 5801](http://127.0.0.1:5801/) | Live Brio preview with V8 detections. The preview is limited to 10 FPS separately from processing. |
+| [Camera on 5801](http://127.0.0.1:5801/) | V8 detections or a waiting message for the configured camera. The OAK and original Brio profiles limit preview to 10 FPS separately from processing. |
 | [Motion on 5802](http://127.0.0.1:5802/) | NT connection, count of valid drive rows, two trajectories and deadline misses |
 | [Diagnostic JSON](http://127.0.0.1:5802/api/status) | Model backend, numeric startup check, counters, most recent timings, traffic observation status and a fresh forecast when available |
 

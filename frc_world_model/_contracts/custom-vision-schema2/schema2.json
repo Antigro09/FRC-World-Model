@@ -533,7 +533,8 @@
         "method": {
           "enum": [
             "calibrated_ray_target_height_plane",
-            "rectified_stereo_depth"
+            "rectified_stereo_depth",
+            "oak_aligned_depth"
           ]
         },
         "approximate": {
@@ -635,16 +636,18 @@
       "if": {
         "properties": {
           "method": {
-            "const": "rectified_stereo_depth"
+            "enum": ["rectified_stereo_depth", "oak_aligned_depth"]
           }
         }
       },
       "then": {
         "required": [
           "optical_depth_m",
-          "depth_std_m",
-          "disparity_px"
+          "depth_std_m"
         ],
+        "if": {"properties": {"method": {"const": "oak_aligned_depth"}}},
+        "then": {"not": {"required": ["disparity_px"]}, "properties": {"anchor": {"const": "bbox_center"}}},
+        "else": {"required": ["disparity_px"]},
         "properties": {
           "anchor": {
             "enum": [
@@ -683,8 +686,7 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/object_target"
-          },
-          "maxItems": 256
+          }
         },
         "selected_track_id": {
           "anyOf": [
@@ -1181,6 +1183,11 @@
     "object_detection": {
       "type": "object",
       "properties": {
+        "ball_count": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Estimated members of an image-only FUEL group. Absent for individual detections."
+        },
         "class_id": {
           "type": "integer",
           "minimum": 0,

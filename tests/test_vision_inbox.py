@@ -293,3 +293,36 @@ def test_validation_does_not_block_motion_and_rechecks_fences(monkeypatch, fence
         assert not accepted
         assert not trace(inbox)["eligible_at_robot_cutoff"]
         assert inbox.diagnostics()["counters"]["stale_or_fenced_receipt"] == 1
+
+
+def test_oak_aligned_depth_uses_pinned_projection_contract():
+    payload = json.loads((CONTRACT / "objects_compact_covariance_selection.json").read_text())
+    source = VisionSource("/CustomVision/jetson-objects", payload["pipeline"], "object")
+
+    def decode(p):
+        return decode_coherent(VisionReceipt(source, json.dumps(p), 10, 20, 1))
+
+    t = payload["objects"]["targets"][0]
+    t.update(method="oak_aligned_depth", optical_depth_m=1.75, depth_std_m=.04, anchor="bbox_center")
+    t["uncertainty"]["model"] = "first_order_stereo_pixel_depth_pitch_mount"
+    assert decode(payload)["objects"]["targets"][0]["optical_depth_m"] == 1.75
+    for change in ({"method": "rectified_stereo_depth"}, {"depth_std_m": 0}, {"optical_depth_m": -1},
+                   {"anchor": "mask_centroid"}, {"disparity_px": 12}):
+        invalid = copy.deepcopy(payload)
+        invalid["objects"]["targets"][0].update(change)
+        with pytest.raises(ContractError):
+            decode(invalid)
+    payload["detections"][t["detection_index"]]["ball_count"] = 2
+    with pytest.raises(ContractError):
+        decode(payload)
+
+
+def test_dense_pixel_detections_still_respect_the_wire_byte_budget():
+    p = json.loads((CONTRACT / "objects_compact_covariance_selection.json").read_text())
+    source = VisionSource("/CustomVision/jetson-objects", p["pipeline"], "object")
+    p["detections"].extend([dict(class_id=0, label="fuel", confidence=.85,
+                                 bbox_xyxy=[10., 10., 20., 20.])] * 260)
+    receipt = VisionReceipt(source, json.dumps(p), 10, 20, 1)
+    assert len(decode_coherent(receipt)["detections"]) > 256
+    with pytest.raises(ContractError, match="oversized"):
+        decode_coherent(receipt, max_bytes=500)

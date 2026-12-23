@@ -18,7 +18,7 @@ from .bindings import ContractError, _finite, _pairs
 PROFILE = "custom-vision-schema2-2026.1"
 CONTRACT = Path(__file__).with_name("_contracts") / "custom-vision-schema2"
 SCHEMA_HASHES = {
-    "schema2.json": "063283f5819ff3dd47d0593b3fe9bd2052c696ed75dfebabcf2415d3e6b97fec",
+    "schema2.json": "8e41e12291893a11ba7f8a380a8f7dc51a610db992369e99532cd296382ebe10",
     "custom-vision-schema2-2026.1.json": "0d5edf4f3eb7c6091d343fe4229147d7fac0c2aa210bf602365c841c259b36e5",
 }
 
@@ -85,14 +85,14 @@ def decode_coherent(receipt, max_bytes=262_144):
         _validator().validate(packet)
         if packet["pipeline"] != receipt.source.pipeline or packet["type"] != receipt.source.kind:
             raise ContractError("vision source/pipeline/type mismatch")
-        if (len(packet["boot_id"]) > 256 or len(packet["detections"]) > 256
+        # The complete frame has a byte budget. A dense FUEL view does not
+        # become invalid at a fixed number of detections or group members.
+        if (len(packet["boot_id"]) > 256
                 or any(type(packet[key]) is not int or not 0 <= packet[key] <= (1 << 63) - 1
                        for key in ("packet_seq", "frame_id", "capture_monotonic_us"))):
-            raise ContractError("vision identity/detection capacity")
+            raise ContractError("vision identity")
         objects = packet.get("objects", {})
         targets = objects.get("targets", [])
-        if len(targets) > 256:
-            raise ContractError("vision target capacity")
         ids = [t["track_id"] for t in targets]
         if (len(set(ids)) != len(ids)
                 or any(t["capture_monotonic_us"] != packet["capture_monotonic_us"] for t in targets)
@@ -108,6 +108,7 @@ def decode_coherent(receipt, max_bytes=262_144):
         for target in targets:
             index = target["detection_index"]
             if (index >= len(packet["detections"])
+                    or packet["detections"][index].get("ball_count", 1) != 1
                     or packet["detections"][index].get("robot_relative", {}).get("track_id") != target["track_id"]):
                 raise ContractError("vision target/detection pairing mismatch")
         if packet["time_sync_valid"] is True and (type(packet["capture_server_us"]) is not int or packet["capture_server_us"] <= 0):
