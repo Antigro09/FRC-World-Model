@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>1086 · PCS drive replay</title>
+    <style>
+      :root {
+        --ink: #16222e;
+        --muted: #526374;
+        --rule: #d3dce1;
+        --blue: #135dc4;
+        --teal: #007662;
+        --gray: #586575;
+        --gold: #b3500c;
+        --red: #ac3433;
+        --paper: #fff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #edf1f4;
+        color: var(--ink);
+        margin: 0;
+        font:
+          15px/1.42 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        max-width: 1120px;
+        margin: 24px auto;
+        background: var(--paper);
+        border: 1px solid var(--rule);
+      }
+      header,
+      footer,
+      .flex,
+      nav,
+      .seek {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header {
+        background: #122436;
+        color: white;
+        padding: 15px 32px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      header b {
+        color: #7fe3c8;
+        font-size: 18px;
+        font-style: italic;
+        padding-right: 12px;
+      }
+      section {
+        padding: 24px 32px;
+        border-bottom: 1px solid var(--rule);
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 32px;
+        letter-spacing: -0.8px;
+        line-height: 1.2;
+      }
+      h2 {
+        font-size: 20px;
+        letter-spacing: -0.3px;
+      }
+      p {
+        color: var(--muted);
+        margin-top: 6px;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: 0.96fr 1.04fr;
+        align-items: center;
+        gap: 38px;
+        margin-top: 19px;
+      }
+      .hero strong {
+        display: block;
+        font-size: 46px;
+        line-height: 1;
+        color: var(--teal);
+        letter-spacing: -2px;
+      }
+      .kicker {
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 680;
+        text-transform: uppercase;
+        letter-spacing: 1.25px;
+      }
+      .bar {
+        display: grid;
+        grid-template-columns: 125px 1fr 60px;
+        gap: 12px;
+        align-items: center;
+        margin: 9px 0;
+        font-size: 14px;
+      }
+      .bar b {
+        text-align: right;
+      }
+      .bar i {
+        height: 10px;
+        display: block;
+        border-radius: 1px;
+      }
+      .track {
+        background: #edf1f4;
+      }
+      button,
+      select {
+        color: var(--ink);
+        font: inherit;
+        font-size: 13px;
+        padding: 6px 11px;
+        border: 1px solid #bcc8d1;
+        border-radius: 5px;
+        background: white;
+        cursor: pointer;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--blue);
+        color: var(--blue);
+      }
+      button[aria-pressed="true"],
+      #play {
+        color: white;
+        border-color: #18324d;
+        background: #18324d;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #459cff;
+      }
+      nav {
+        gap: 6px;
+        justify-content: flex-start;
+      }
+      .plots {
+        display: grid;
+        grid-template-columns: 1fr 285px;
+        align-items: center;
+        gap: 25px;
+        margin-top: 12px;
+      }
+      svg {
+        font:
+          13px -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        fill: var(--muted);
+        width: 100%;
+        height: auto;
+        display: block;
+        overflow: visible;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        text-align: left;
+      }
+      td,
+      th {
+        padding: 8px 0;
+        border-bottom: 1px solid var(--rule);
+      }
+      th {
+        font-size: 12px;
+        font-weight: 550;
+        color: var(--muted);
+      }
+      td:last-child,
+      th:last-child {
+        text-align: right;
+      }
+      td:last-child {
+        font-weight: 630;
+      }
+      .swatch {
+        display: inline-block;
+        width: 14px;
+        height: 4px;
+        margin: 0 7px 3px 0;
+        vertical-align: middle;
+      }
+      .small,
+      footer {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      #facts {
+        font-size: 15px;
+        margin: 0 0 8px;
+        font-weight: 650;
+      }
+      #seek {
+        flex: 1;
+        min-width: 100px;
+        accent-color: var(--blue);
+        cursor: pointer;
+      }
+      #clock {
+        font:
+          13px ui-monospace,
+          monospace;
+      }
+      .seek {
+        margin: 10px 0 14px;
+        padding: 12px;
+        background: #f3f6f9;
+        border-radius: 5px;
+      }
+      #moment {
+        font-size: 14px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+      .tag {
+        border-left: 3px solid var(--gold);
+        padding: 1px 0 1px 10px;
+        margin-top: 15px;
+      }
+      footer {
+        padding: 15px 32px;
+      }
+      #evidence td,
+      #evidence th {
+        text-align: right;
+        padding: 5px 0;
+      }
+      #evidence td:first-child,
+      #evidence th:first-child {
+        text-align: left;
+      }
+      #evidence td:last-child {
+        color: var(--teal);
+      }
+      #evidence {
+        margin-top: 12px;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.6;
+      }
+      @media screen and (max-width: 850px) {
+        main {
+          margin: 0;
+          border: 0;
+        }
+        section,
+        header,
+        footer {
+          padding: 19px;
+        }
+        .hero,
+        .plots {
+          grid-template-columns: 1fr;
+          gap: 14px;
+        }
+        .hero strong {
+          font-size: 38px;
+        }
+        h1 {
+          font-size: 26px;
+        }
+        .bar {
+          grid-template-columns: 115px 1fr 50px;
+          gap: 8px;
+          font-size: 13px;
+        }
+        #evidence {
+          font-size: 12px;
+        }
+        #evidence th {
+          font-size: 11px;
+        }
+        #evidence td:first-child {
+          max-width: 95px;
+        }
+        #clock {
+          width: 100%;
+          text-align: center;
+        }
+        .seek {
+          gap: 6px;
+          padding: 8px;
+        }
+      }
+      @page {
+        size: letter portrait;
+        margin: 0.25in;
+      }
+      @media print {
+        body {
+          background: white;
+          -webkit-print-color-adjust: exact;
+        }
+        main {
+          border: 0;
+          margin: 0;
+          zoom: 0.69;
+        }
+        section {
+          break-inside: avoid;
+        }
+        nav,
+        .seek,
+        .seek + p,
+        .seek + nav + p {
+          display: none;
+        }
+        select {
+          appearance: none;
+          padding: 0;
+          border: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span><b>1086</b> SWERVE &nbsp; / &nbsp; PCS DRIVE REPLAY</span><span id="meta"></span>
+      </header>
+      <section>
+        <div class="flex">
+          <h1>Where will the robot be in 160 ms?</h1>
+          <select id="group" aria-label="Evaluation subset">
+            <option value="moving">Moving</option>
+            <option value="all">All predictions</option>
+            <option value="disjoint_moving">Non-overlapping, moving</option>
+            <option value="low_speed">Below 0.1 m/s</option>
+            <option value="fast_1_plus">At least 1 m/s</option>
+            <option value="ramp_up">Increasing request</option>
+            <option value="ramp_down">Decreasing request</option>
+            <option value="turning">Turning</option>
+          </select>
+        </div>
+        <div class="hero">
+          <div>
+            <strong id="mean"></strong>
+            <p id="verdict"></p>
+            <p class="small" id="detail"></p>
+          </div>
+          <div>
+            <div class="kicker">Mean endpoint error · mm · lower is better</div>
+            <div id="bars"></div>
+          </div>
+        </div>
+      </section>
+      <section>
+        <div class="flex">
+          <h2>Inspect one prediction</h2>
+          <nav>
+            <button id="err" aria-pressed="true">Error over time</button>
+            <button id="map" aria-pressed="false">Top-down path</button>
+          </nav>
+        </div>
+        <div id="moment"></div>
+        <div class="plots">
+          <svg
+            id="plot"
+            role="img"
+            aria-label="Error by horizon for the selected forecast"
+            viewBox="0 0 688 250"
+          ></svg>
+          <div>
+            <div id="facts"></div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Forecast</th>
+                  <th>160 ms error</th>
+                </tr>
+              </thead>
+              <tbody id="scores"></tbody>
+            </table>
+            <p class="small" id="explain"></p>
+          </div>
+        </div>
+        <div class="seek">
+          <button id="play">Play</button><button id="back" aria-label="Previous window">←</button>
+          <input id="seek" type="range" aria-label="Prediction index" min="0" step="1" />
+          <button id="next" aria-label="Next window">→</button>
+          <output id="clock"></output>
+        </div>
+        <nav id="jumps">
+          <button data-kind="gain">Largest gain over constant velocity</button
+          ><button data-kind="median">Typical error</button> <button data-kind="worst">Biggest miss</button
+          ><button data-kind="loss">Constant velocity wins</button>
+        </nav>
+        <p class="small">
+          Scrub through scored examples in order. The slider skips time between scored examples. Choose All
+          predictions to see every test window.
+        </p>
+      </section>
+      <section>
+        <div class="flex">
+          <h2>Largest gap between commanded and measured speed</h2>
+          <span id="event" class="kicker"></span>
+        </div>
+        <p id="context"></p>
+        <svg
+          id="trace"
+          role="img"
+          aria-label="Speed and voltage around the largest disagreement"
+          viewBox="0 0 1024 246"
+        ></svg>
+        <p class="small tag" id="exception"></p>
+      </section>
+      <section>
+        <h2>How the comparison was made</h2>
+        <p id="split" class="small"></p>
+        <table id="evidence">
+          <thead>
+            <tr>
+              <th>Final run</th>
+              <th>Count</th>
+              <th>Constant velocity</th>
+              <th>Previous</th>
+              <th>Fine-tuned</th>
+            </tr>
+          </thead>
+          <tbody id="breakdown"></tbody>
+        </table>
+        <p class="small">
+          Mean position errors in millimeters. Moving starts at 0.1 m/s. The non-overlapping subset shares no
+          input or target rows. Groups can overlap.
+        </p>
+      </section>
+      <footer>
+        <span>Local replay · Wheel and gyro odometry are the reference.</span
+        ><span>Held-out enable from one practice day · No robot control</span>
+      </footer>
+    </main>
+    <script>
+      const D = __PCS_DATA__;
+      const $ = (id) => document.getElementById(id);
+      const labels = {
+        pcs: "Fine-tuned",
+        v1: "Previous",
+        base: "Constant velocity",
+        original: "Simulation GRU",
+        target: "Odometry",
+      };
+      const colors = {
+        pcs: "#007662",
+        v1: "#135dc4",
+        base: "#b3500c",
+        original: "#737c89",
+        target: "#17202b",
+        volt: "#ac3433",
+      };
+      const keys = ["pcs", "v1", "base", "original"];
+      const line = (x, y, u, v, c = "#dde4e9", w = 1, d = "") =>
+        '<line x1="' +
+        x +
+        '" y1="' +
+        y +
+        '" x2="' +
+        u +
+        '" y2="' +
+        v +
+        '" stroke="' +
+        c +
+        '" stroke-width="' +
+        w +
+        '" stroke-dasharray="' +
+        d +
+        '"/>';
+      const txt = (x, y, str, a = "start", c = "#516274") =>
+        '<text x="' + x + '" y="' + y + '" text-anchor="' + a + '" fill="' + c + '">' + str + "</text>";
+      const point = (x, y, c, r = 3.5) =>
+        '<circle cx="' +
+        x +
+        '" cy="' +
+        y +
+        '" r="' +
+        r +
+        '" fill="' +
+        c +
+        '" stroke="white" stroke-width="1.3"/>';
+      const curve = (ps, c, w, d = "") =>
+        '<polyline points="' +
+        ps.map((p) => p.join(",")).join(" ") +
+        '" fill="none" stroke="' +
+        c +
+        '" stroke-width="' +
+        w +
+        '" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="' +
+        d +
+        '"/>';
+      const format = (t) =>
+        Math.floor(Math.round(t * 100) / 6000) +
+        ":" +
+        ((Math.round(t * 100) % 6000) / 100).toFixed(2).padStart(5, "0");
+      const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+      const legend = (k) => '<span class="swatch" style="background:' + colors[k] + '"></span>' + labels[k];
+      let data = [],
+        idx = 0,
+        view = "err",
+        timer = null;
+      $("meta").textContent = "HELD-OUT RUN " + D.run + "   /   " + D.examples.length + " TEST WINDOWS";
+      const orderStats = D.stats.position_mm_160;
+      for (const opt of [...$("group").options]) if (!orderStats[opt.value]) opt.remove();
+      function summary() {
+        const group = $("group").value,
+          m = orderStats[group],
+          avg = m.pcs[0],
+          diff = 100 * (1 - avg / m.v1[0]);
+        $("mean").textContent = avg.toFixed(2) + " mm";
+        $("verdict").textContent =
+          "Mean position error over " +
+          m.n +
+          " predictions. " +
+          Math.abs(diff).toFixed(1) +
+          "% " +
+          (diff >= 0 ? "lower" : "higher") +
+          " than the previous learned model.";
+        $("detail").textContent =
+          "Median " + m.pcs[1].toFixed(2) + " mm   ·   95th percentile " + m.pcs[2].toFixed(2) + " mm";
+        $("jumps").querySelector("[data-kind=loss]").disabled = !data.some((e) => e.error.pcs > e.error.base);
+        const max = Math.max(0.001, ...keys.map((k) => m[k][0]));
+        $("bars").innerHTML = keys
+          .map(
+            (k) =>
+              '<div class="bar"><span>' +
+              labels[k] +
+              '</span><div class="track"><i style="background:' +
+              colors[k] +
+              ";width:" +
+              (100 * m[k][0]) / max +
+              '%"></i></div><b>' +
+              m[k][0].toFixed(2) +
+              "</b></div>",
+          )
+          .join("");
+      }
+      function errorPlot(e) {
+        const cap = Math.max(...keys.flatMap((k) => e.paths[k].map((p, i) => dist(p, e.paths.target[i]))));
+        const unit = cap > 80 ? 10 : cap > 25 ? 5 : cap > 10 ? 2 : cap > 2 ? 1 : 0.25;
+        const step = Math.max(unit, Math.ceil(cap / 4 / unit) * unit),
+          x = (i) => 48 + 75 * i,
+          y = (v) => 214 - (44 * v) / step;
+        let s = txt(48, 18, "Position error (mm)");
+        for (let j = 0; j <= 4; j++)
+          s += line(48, y(step * j), 660, y(step * j)) + txt(39, y(step * j) + 4, step * j, "end");
+        for (let i = 0; i <= 8; i++) s += txt(x(i), 236, i * 20 + (i === 8 ? " ms" : ""), "middle");
+        for (const k of [...keys].reverse()) {
+          const ps = [[x(0), y(0)], ...e.paths[k].map((p, i) => [x(i + 1), y(dist(p, e.paths.target[i]))])];
+          s +=
+            curve(ps, colors[k], k === "pcs" ? 3.5 : 2.1, k === "original" ? "6 5" : "") +
+            point(...ps[8], colors[k], 4.5);
+        }
+        return s;
+      }
+      function mapPlot(e) {
+        const set = ["target", "pcs", "v1", "base", "original"];
+        const points = Object.values(e.paths)
+          .flat()
+          .concat([[0, 0]]);
+        const xs = points.map((p) => p[0]),
+          ys = points.map((p) => p[1]);
+        const xMin = Math.min(...xs),
+          xMax = Math.max(...xs),
+          yMin = Math.min(...ys),
+          yMax = Math.max(...ys);
+        const scale = Math.min(536 / Math.max(1, xMax - xMin), 155 / Math.max(1, yMax - yMin));
+        const xy = ([x, y]) => [
+          344 + scale * (x - 0.5 * (xMin + xMax)),
+          122 - scale * (y - 0.5 * (yMin + yMax)),
+        ];
+        const zero = xy([0, 0]),
+          step = 10 ** Math.floor(Math.log10(95 / scale));
+        const bar = (step * scale < 23 ? 5 : step * scale < 45 ? 2 : 1) * step;
+        let s =
+          txt(30, 18, "Robot frame at cutoff · forward → · left ↑") + txt(655, 18, "Black = odometry", "end");
+        s += line(28, zero[1], 658, zero[1]) + line(zero[0], 28, zero[0], 209);
+        for (const k of [...set].reverse()) {
+          const ps = [zero, ...e.paths[k].map(xy)];
+          s +=
+            curve(ps, colors[k], k === "target" ? 2.5 : 2, k === "target" ? "4 4" : "") +
+            point(...ps[8], colors[k], 4);
+        }
+        s += point(...zero, "#17202b", 4.5) + txt(zero[0], zero[1] + 18, "Start", "middle");
+        s += line(27, 235, 27 + bar * scale, 235, "#253a51", 3) + txt(34 + bar * scale, 239, bar + " mm");
+        return s;
+      }
+      function draw(i, title = "") {
+        idx = (i + data.length) % data.length;
+        const e = data[idx];
+        $("seek").value = idx;
+        $("moment").textContent =
+          (title ? title + "  ·  " : "") +
+          "Run time " +
+          format(e.t) +
+          "  ·  " +
+          e.speed.toFixed(2) +
+          " m/s at cutoff";
+        $("plot").innerHTML = view === "err" ? errorPlot(e) : mapPlot(e);
+        $("plot").setAttribute(
+          "aria-label",
+          view === "err"
+            ? "Position error over eight prediction steps"
+            : "Path comparison in the robot frame",
+        );
+        $("facts").textContent =
+          "Measured displacement " + Math.hypot(...e.paths.target[7]).toFixed(1) + " mm";
+        $("scores").innerHTML = keys
+          .map((k) => "<tr><td>" + legend(k) + "</td><td>" + e.error[k].toFixed(2) + " mm</td></tr>")
+          .join("");
+        const delta = e.error.base - e.error.pcs;
+        $("explain").textContent =
+          "Fine-tuning was " +
+          Math.abs(delta).toFixed(2) +
+          " mm " +
+          (delta >= 0 ? "closer to" : "farther from") +
+          " odometry than constant velocity here.";
+        $("clock").textContent = String(idx + 1).padStart(3, "0") + " / " + data.length;
+      }
+      function stop() {
+        clearInterval(timer);
+        timer = null;
+        $("play").textContent = "Play";
+      }
+      function jump(kind) {
+        stop();
+        const med = [...data].sort((a, b) => a.error.pcs - b.error.pcs)[Math.floor(data.length / 2)].error
+          .pcs;
+        const fn = {
+          gain: (e) => e.error.base - e.error.pcs,
+          median: (e) => -Math.abs(e.error.pcs - med),
+          worst: (e) => e.error.pcs,
+          loss: (e) => e.error.pcs - e.error.base,
+        }[kind];
+        const values = data.map(fn);
+        draw(
+          values.indexOf(Math.max(...values)),
+          {
+            gain: "Largest gain",
+            median: "Median example",
+            worst: "Biggest miss",
+            loss: "Largest loss to constant velocity",
+          }[kind],
+        );
+      }
+      function timeline() {
+        const a = D.trace,
+          lo = a[0][0],
+          hi = a[a.length - 1][0],
+          x = (t) => 57 + (923 * (t - lo)) / (hi - lo);
+        const vmin = Math.min(...a.map((p) => p[3])),
+          top = Math.ceil(Math.max(...a.map((p) => p[3]))),
+          bottom = Math.floor(vmin) - 0.5;
+        const maxV = Math.max(1, Math.ceil(Math.max(...a.flatMap((p) => [p[1], p[2]]))));
+        const y = (v) => 123 - (90 * v) / maxV,
+          b = (v) => 207 - (49 * (v - bottom)) / (top - bottom);
+        const at = a.reduce((best, p) => (Math.abs(p[1] - p[2]) > Math.abs(best[1] - best[2]) ? p : best));
+        const minT = a.find((p) => p[3] === vmin)[0];
+        $("event").textContent =
+          "RUN " +
+          D.run +
+          "  /  " +
+          format(at[0]) +
+          (D.start
+            ? "   /   " +
+              new Date(D.start + 1000 * at[0]).toLocaleTimeString("en-US", { timeZoneName: "short" })
+            : "");
+        $("context").textContent =
+          "At " +
+          at[0].toFixed(2) +
+          " s the request was " +
+          at[1].toFixed(2) +
+          " m/s and odometry read " +
+          at[2].toFixed(2) +
+          " m/s. The lowest voltage in this view was " +
+          vmin.toFixed(2) +
+          " V at " +
+          minT.toFixed(2) +
+          " s.";
+        let s =
+          txt(57, 17, "Speed (m/s)") +
+          txt(750, 17, "Commanded", "end", colors.base) +
+          line(632, 13, 658, 13, colors.base, 3) +
+          txt(980, 17, "Measured", "end", colors.v1) +
+          line(874, 13, 899, 13, colors.v1, 3);
+        for (const v of [0, maxV / 2, maxV]) s += line(57, y(v), 980, y(v)) + txt(43, y(v) + 4, v, "end");
+        s +=
+          txt(57, 149, "Battery (V)") +
+          line(57, 207, 980, 207) +
+          line(57, 158, 980, 158) +
+          txt(43, 162, top, "end") +
+          txt(43, 211, bottom, "end");
+        for (const time of [at[0], minT]) s += line(x(time), 27, x(time), 211, "#8c9eac", 1.5, "4 4");
+        for (const [col, c] of [
+          [1, colors.base],
+          [2, colors.v1],
+          [3, colors.volt],
+        ])
+          s += curve(
+            a.map((p) => [x(p[0]), col === 3 ? b(p[3]) : y(p[col])]),
+            c,
+            2.7,
+          );
+        for (let i = 0; i <= 6; i++) {
+          const t = lo + ((hi - lo) * i) / 6;
+          s += txt(x(t), 231, t.toFixed(2) + " s", "middle");
+        }
+        $("trace").innerHTML =
+          s + point(x(minT), b(vmin), colors.volt, 4.5) + point(x(at[0]), y(at[2]), colors.v1, 4.5);
+        const w = D.supplemental.worst;
+        $("exception").textContent = w
+          ? "Extra timing check · Using interpolated odometry at exact 160 ms, the largest miss was " +
+            w.pcs_mm.toFixed(1) +
+            " mm at " +
+            w.elapsed_s.toFixed(2) +
+            " s. Constant velocity missed by " +
+            w.base_mm.toFixed(1) +
+            " mm there. This separate check does not change the scores above."
+          : "No additional interpolated labels were available.";
+      }
+      function updateGroup() {
+        stop();
+        data = D.groups[$("group").value].map((i) => D.examples[i]);
+        $("seek").max = data.length - 1;
+        summary();
+        jump("median");
+      }
+      $("play").onclick = () => {
+        if (timer) {
+          stop();
+          return;
+        }
+        $("play").textContent = "Pause";
+        timer = setInterval(() => draw(idx + 1), 260);
+      };
+      $("back").onclick = () => {
+        stop();
+        draw(idx - 1);
+      };
+      $("next").onclick = () => {
+        stop();
+        draw(idx + 1);
+      };
+      $("seek").oninput = (e) => {
+        stop();
+        draw(Number(e.target.value));
+      };
+      $("group").onchange = updateGroup;
+      for (const k of ["err", "map"])
+        $(k).onclick = () => {
+          view = k;
+          for (const n of ["err", "map"]) $(n).setAttribute("aria-pressed", n === k);
+          draw(idx);
+        };
+      for (const b of $("jumps").children) b.onclick = () => jump(b.dataset.kind);
+      $("split").textContent =
+        "The recurrent model stayed frozen. The output layer used " +
+        D.training.toLocaleString("en-US") +
+        " examples from " +
+        D.n_dev +
+        " earlier runs. The final run stayed separate. The new forecast beat constant velocity on " +
+        D.stats.pcs_beats_base +
+        " of " +
+        D.examples.length +
+        " test windows.";
+      for (const [key, label] of [
+        ["all", "All"],
+        ["moving", "Moving"],
+        ["disjoint_moving", "Moving, non-overlapping"],
+        ["ramp_down", "Decreasing request"],
+      ]) {
+        const m = orderStats[key];
+        if (!m) continue;
+        $("breakdown").innerHTML +=
+          "<tr><td>" +
+          label +
+          "</td><td>" +
+          m.n +
+          "</td>" +
+          ["base", "v1", "pcs"].map((k) => "<td>" + m[k][0].toFixed(2) + "</td>").join("") +
+          "</tr>";
+      }
+      updateGroup();
+      timeline();
+    </script>
+  </body>
+</html>

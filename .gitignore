@@ -14,3 +14,10 @@ vendor/reference/**/*.png
 *.f32
 *.onnx
 *.so
+
+# Private robot telemetry and locally generated practice replays
+*.wpilog
+*.dslog
+*.dsevents
+PCS-Replay.html
+PCS-Summary.pdf

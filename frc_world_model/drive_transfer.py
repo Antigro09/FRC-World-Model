@@ -8,7 +8,7 @@ import numpy as np
 DT = np.arange(1, 9) * 0.02
 
 
-def features(rows, original_xy):
+def features(rows, original_xy, *, pcs=False):
     """Return body-twist baseline and rotation-equivariant residual basis in field axes."""
     a = np.asarray(rows, dtype=float)
     original = np.asarray(original_xy, dtype=float)
@@ -31,27 +31,59 @@ def features(rows, original_xy):
     base = motion + [x, y]
     gap = np.array([ux - vx, uy - vy])
     trend = a[-1, 10:12] - a[-4:-1, 10:12].mean(axis=0)
-    basis = np.stack((original - base, motion, travel(*gap), travel(*trend)), axis=-1)
+    terms = [original - base, motion, travel(*gap), travel(*trend)]
+    if pcs:
+        # Only commands at/before the forecast cutoff. The PCS drive controller
+        # limits velocity changes to 4 m/s², i.e. 0.08 m/s per nominal tick.
+        # A sustained ramp is different from a small stick correction.
+        u = a[:, 13:15]
+        recent = u[-1] - u[-2]
+        ramp = min(1.0, np.linalg.norm(recent) / 0.08) ** 4
+        delta = travel(*recent)
+        terms.extend(
+            (
+                delta,
+                travel(*(u[-2] - u[-4])),
+                travel(-vy, vx) * (0.1 * omega),
+                travel(*(u[-4] - u[-7])),
+                delta * ramp,
+            )
+        )
+    basis = np.stack(terms, axis=-1)
     # No future requests or measured future labels are available to the selector.
     regime = int(np.linalg.norm(gap) >= 0.12)
     return base, basis, regime
 
 
-def fit(samples):
+def fit(samples, *, prior=None, ridge=0.1):
     """Fit one ridge readout per horizon, sharing parameters across x and y."""
     if not samples:
         raise ValueError("No valid training histories")
     x = np.stack([r["basis"] for r in samples]) / DT[None, :, None, None]
     y = np.stack([r["target"] - r["base"] for r in samples]) / DT[None, :, None]
     # Unknown future input changes can dominate least squares. Huber IRLS
-    # bounds their influence. The zero coefficient prior means constant twist.
-    w = np.zeros((8, 4))
+    # bounds their influence. Regularize around the previous readout when
+    # fine-tuning. The default zero coefficient prior means constant twist.
+    shape = (len(DT), x.shape[-1])
+    anchor = np.zeros(shape) if prior is None else np.asarray(prior, dtype=float)
+    if (
+        anchor.shape != shape
+        or not np.isfinite(anchor).all()
+        or not np.isfinite(ridge)
+        or ridge <= 0
+        or not np.isfinite(x).all()
+        or not np.isfinite(y).all()
+    ):
+        raise ValueError("Invalid samples, readout prior or ridge penalty")
+    w = anchor.copy()
     for _ in range(24):
         err = np.linalg.norm(y - np.einsum("ntij,tj->nti", x, w), axis=-1)
         importance = 0.03 / np.maximum(0.03, err)
         gram = np.einsum("nt,ntij,ntik->tjk", importance, x, x)
         rhs = np.einsum("nt,ntij,nti->tj", importance, x, y)
-        w = np.linalg.solve(gram + np.eye(4) * 0.1, rhs[..., None])[..., 0]
+        w = np.linalg.solve(
+            gram + np.eye(shape[1]) * ridge, (rhs + ridge * anchor)[..., None]
+        )[..., 0]
     return w
 
 
@@ -118,14 +150,18 @@ class MotionReview:
         spec = json.loads(Path(path).read_text())
         self.weights = np.asarray(spec["weights"], dtype=float)
         self.allow = spec["allow"]
+        self.pcs = spec["schema"] == "drive-transfer-v2"
         if (
-            spec["schema"] != "drive-transfer-v1"
+            spec["schema"] not in ("drive-transfer-v1", "drive-transfer-v2")
             or spec["base"] != checksum
-            or self.weights.shape != (8, 4)
+            or self.weights.shape != (8, 9 if self.pcs else 4)
             or not np.isfinite(self.weights).all()
             or not isinstance(self.allow, list)
             or len(self.allow) != 2
             or any(type(v) is not bool for v in self.allow)
+            # Only one PCS recording contributed full windows. The new
+            # head may be inspected, never promoted by editing the flags.
+            or (self.pcs and any(self.allow))
         ):
             raise ValueError("Incompatible transfer head")
         self.model = model
@@ -136,8 +172,15 @@ class MotionReview:
         if history.simulation:
             return result
         xy = np.asarray(result["candidates"]["keep_last_request"])[:, :2]
-        src, selected = select(
-            history.rows, *features(history.rows, xy), self.weights, self.allow
-        )
+        inputs = features(history.rows, xy, pcs=self.pcs)
+        src, selected = select(history.rows, *inputs, self.weights, self.allow)
+        if self.pcs:
+            candidate = predict(inputs[0], inputs[1], self.weights)
+            if not np.isfinite(candidate).all():
+                raise ValueError("Non-finite PCS trajectory")
+            result["pcs_candidate_xy"] = {
+                "shadow_only": True,
+                "field_m": candidate.tolist(),
+            }
         result["continued_motion_xy"] = {"source": src, "field_m": selected.tolist()}
         return result
