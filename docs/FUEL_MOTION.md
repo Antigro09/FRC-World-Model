@@ -90,3 +90,22 @@ Rerun the benchmark above with seed 424242. For the old numbers use c2a04f7. Wit
 | Glide | 6.88 | 3.64 | 14.66 |
 
 The long linear fit still wins on pure glides at 2.41 cm. Its window grew along with the tracker. No claim of universal superiority. Validate the switch and association separately with fresh rolls, then with two balls, separate paths first and crossing paths second. Use independent video and manually assigned ball IDs for crossings.
+
+## Signed acceleration and stopping point, offline experiment
+
+The regular tracker already estimates slowing. Its constant-velocity fallback can overshoot a ball that starts braking, and holding the earlier drag constant can stop a prediction too soon if resistance eases. The [opt-in estimator](../frc_world_model/fuel_acceleration.py) lets me compare both forecasts on the same measurements. It leaves track association, the default estimator and the robot unchanged.
+
+```python
+from frc_world_model.fuel_acceleration import accelerated_record
+
+# Use the same Track and timestamp after adding the current camera measurements.
+baseline = track.record(t)
+trial = accelerated_record(track, t, default_drag=0.65)
+```
+
+- Acceleration is signed along the direction of travel in m/s². A ball moving left can have positive acceleration when it speeds up. A missing estimate means the evidence is too weak. The forecast then keeps the existing motion model.
+- At least six centers spanning 320 ms are needed. Fit curvature along the path, limit outliers and check the result against the recent velocity. Prefer the latest 550 ms only when its acceleration differs clearly from the longer estimate. The reported acceleration_sigma is a fit-noise estimate. It doesn't describe calibration bias or collision risk.
+- If the ball slows less as it loses speed, a cubic residual estimates how quickly resistance changes. I reduce that term when the evidence is weak and keep at least a quarter of the current braking as constant resistance. The prediction stops at zero velocity. A push can continue for at most one more observed interval, capped at 50 ms. Then the forecast uses the configured surface drag.
+- Read stop_time in seconds from the current frame and stop_xy in the same local meters as the track. Both are absent when the stop is unknown. A stop_prior flag marks stops based on assumed surface resistance after a push. A new impact can invalidate that forecast immediately.
+
+Run `.venv/bin/python -m pytest -q tests/test_fuel_acceleration.py tests/test_fuel_motion.py`. The tests check signed acceleration, stopping without reversal, a short push, missed frames, direction changes, steady glides and speed-dependent resistance. Fresh footage is still needed before changing the live predictor.
