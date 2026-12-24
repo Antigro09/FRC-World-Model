@@ -60,111 +60,120 @@ class Track:
     cv: tuple = (0.0, 0.0)
 
     def add(self, t, hit, default_drag):
-        self.history = [(s, h) for s, h in self.history if t - s <= 0.60]
+        was_rolling = self.drag > 0
+        if self.history:
+            gap = t - self.history[-1][0]
+            # At 10 Hz one missing observation is a 200 ms gap. Bridge it
+            # only on an established, slow-cadence, position-consistent track.
+            if gap > 0.18 and not (
+                gap <= 0.23
+                and len(self.history) >= 3
+                and self.history[-1][0] - self.history[-3][0] >= 0.16
+                and math.dist(self.estimate(t), (hit.x, hit.y)) <= 0.12
+            ):
+                self.history.clear()
+                was_rolling = False
+        self.history = [(s, h) for s, h in self.history if t - s <= 1.10]
         self.history.append((t, hit))
-        if len(self.history) > 1 and t - self.history[-2][0] > 0.18:
-            self.history = self.history[-1:]
-        times = [s - t for s, _ in self.history]
         self.x, self.y = hit.x, hit.y
         self.sigma = hit.sigma
         self.velocity_error = 1.5
         self.vx = self.vy = self.drag = 0.0
         self.cv = (0.0, 0.0)
-        if len(times) < 3 or -times[0] < 0.045:
+        n = len(self.history)
+        span = t - self.history[0][0]
+        if n < 3 or span < 0.045:
             return
-        # A short fit follows changes of direction. The older samples only
-        # inform deceleration when the two velocity estimates agree on direction.
+
         recent = [(s - t, h) for s, h in self.history if t - s <= 0.22]
         if len(recent) < 3:
-            return
+            recent = [(s - t, h) for s, h in self.history[-3:]]
         ts = [s for s, _ in recent]
         x, vx = regression(ts, [h.x for _, h in recent])
         y, vy = regression(ts, [h.y for _, h in recent])
         speed = math.hypot(vx, vy)
-        scatter = math.sqrt(
-            sum((h.x - x - s * vx) ** 2 + (h.y - y - s * vy) ** 2 for s, h in recent)
-            / len(ts)
-        )
-        self.sigma = max(hit.sigma, scatter)
-        span = -ts[0]
-        self.velocity_error = min(
-            1.5, 0.035 + 3 * self.sigma / (span * math.sqrt(len(ts)))
-        )
-        self.x, self.y = x, y
         if speed > MAX_SPEED:
             self.history = [(t, hit)]
-            self.x, self.y = hit.x, hit.y
             self.velocity_error = MAX_SPEED
             return
         self.cv = (vx, vy)
-        # Compare the long fit with recent motion so a launch or impact
-        # cannot be hidden by a previously stationary history.
+        times = [s - t for s, _ in self.history]
         xs = [h.x for _, h in self.history]
         ys = [h.y for _, h in self.history]
         lx, ux = regression(times, xs)
         ly, uy = regression(times, ys)
-        n = len(times)
-        displacement = math.hypot(ux, uy) * (-times[0])
+        length = math.hypot(ux, uy)
+        # Rest is a separate state. Keep spatial calibration error in the
+        # reported radius, but don't treat it all as frame-to-frame jitter.
+        jitter = min(hit.sigma, 0.035)
         if (
-            displacement < max(0.018, 4.5 * hit.sigma / math.sqrt(n))
-            and speed * span < max(0.03, 4 * hit.sigma)
-            and math.hypot(hit.x - lx, hit.y - ly) < max(0.035, 3 * hit.sigma)
+            length * span < max(0.018, 4.5 * jitter / math.sqrt(n))
+            and speed * -ts[0] < max(0.03, 4 * jitter)
+            and math.hypot(hit.x - lx, hit.y - ly) < max(0.035, 3 * jitter)
         ):
-            self.x = sum(xs) / n
-            self.y = sum(ys) / n
+            self.x, self.y = sum(xs) / n, sum(ys) / n
             self.velocity_error = 0.04 + hit.sigma
-            self.sigma = max(hit.sigma, self.sigma / math.sqrt(n))
             return
-        self.drag = default_drag
-        if n >= 6 and -times[0] >= 0.32 and displacement > 0.03:
-            # Regress residuals on the part of t² perpendicular to (1,t).
-            # This gives the quadratic coefficient without a matrix inverse.
-            q0, q1 = regression(times, [t * t for t in times])
-            q = [t * t - q0 - t * q1 for t in times]
-            norm = sum(v * v for v in q)
-            length = math.hypot(ux, uy)
+
+        if length > 0.02 and span >= 0.32 and n >= 5:
+            # Project t² away from the line to measure *additional* curvature.
+            # Only the component along the direction of travel is friction.
             dx, dy = ux / length, uy / length
-            drag = -2 * sum(v * (a * dx + b * dy) for v, a, b in zip(q, xs, ys)) / norm
-            # Blend weak acceleration evidence with the surface prior.
-            weight = 1 / (1 + (2 * hit.sigma / (math.sqrt(norm) * 1.2)) ** 2)
-            drag = max(0.0, min(3.0, weight * drag + (1 - weight) * default_drag))
-            if drag < 0.12:
-                drag = 0.0
-            ax, ay = -0.5 * drag * dx, -0.5 * drag * dy
-            xi, yi = lx - ax * q0, ly - ay * q0
-            u, v = ux - ax * q1, uy - ay * q1
+            q0, q1 = regression(times, [s * s for s in times])
+            q = [s * s - q0 - s * q1 for s in times]
+            norm = sum(v * v for v in q)
+            decel = -2 * sum(z * (a * dx + b * dy) for z, a, b in zip(q, xs, ys)) / norm
+            rss = sum(
+                ((a - lx - ux * s) * dx + (b - ly - uy * s) * dy + decel * z / 2) ** 2
+                for a, b, s, z in zip(xs, ys, times, q)
+            )
+            noise = max(0.004, math.sqrt(rss / (n - 3)))
+            error = 2 * noise / math.sqrt(norm)
+            # Hysteresis avoids flicker between coasting and braking.
+            threshold = 0.85 if was_rolling else 1.65
+            drag = 0.0
+            if decel > max(0.06, threshold * error):
+                weight = 1 / (1 + (error / 0.45) ** 2)
+                drag = min(3.0, weight * decel + (1 - weight) * default_drag)
+            elif span < 0.55 and decel > 0 and error > 0.35:
+                drag = default_drag
+            xi, yi = lx + dx * q0 * drag / 2, ly + dy * q0 * drag / 2
+            forward = max(0.0, length + drag * q1 / 2)
             residual = math.sqrt(
                 sum(
-                    (a - xi - u * z - ax * z * z) ** 2
-                    + (b - yi - v * z - ay * z * z) ** 2
-                    for z, a, b in zip(times, xs, ys)
+                    (a - lx - ux * s + dx * drag * z / 2) ** 2
+                    + (b - ly - uy * s + dy * drag * z / 2) ** 2
+                    for a, b, s, z in zip(xs, ys, times, q)
                 )
                 / n
             )
             if (
-                residual < max(0.018, 2.15 * hit.sigma)
-                and math.hypot(hit.x - xi, hit.y - yi) < max(0.03, 3 * hit.sigma)
-                and math.hypot(u - vx, v - vy) < max(0.35, 4 * hit.sigma / span)
+                residual < max(0.019, 2.15 * jitter)
+                and math.hypot(hit.x - xi, hit.y - yi) < max(0.035, 3 * jitter)
+                and math.hypot(forward * dx - vx, forward * dy - vy)
+                < max(0.35, 4 * jitter / -ts[0])
+                and forward <= MAX_SPEED
             ):
                 self.x, self.y = xi, yi
-                self.drag = drag
                 self.sigma = max(hit.sigma, residual)
-                self.velocity_error = 0.065 + 5 * self.sigma / (
-                    -times[0] * math.sqrt(n)
-                )
-                # Never extrapolate a reversal caused by fitting through rest.
-                forward = max(0.0, u * dx + v * dy)
-                if forward > max(0.05, 2 * hit.sigma):
+                self.velocity_error = 0.065 + 5 * self.sigma / (span * math.sqrt(n))
+                if forward > max(0.05, 2 * jitter):
                     self.vx, self.vy = forward * dx, forward * dy
-                else:
-                    self.drag = 0.0
+                    self.drag = drag
                 return
+            # Forget the pre-impact direction instead of averaging through it.
+            self.history = self.history[-len(recent) :]
+
+        self.x, self.y = x, y
+        self.velocity_error = min(
+            1.5, 0.035 + 3 * self.sigma / (-ts[0] * math.sqrt(len(ts)))
+        )
         if speed < max(0.065, min(0.28, self.velocity_error * 0.85)):
             self.x = sum(h.x for _, h in recent) / len(ts)
             self.y = sum(h.y for _, h in recent) / len(ts)
-            self.drag = 0.0
             return
-        scale = max(0.0, 1.0 - self.drag * span / (2 * speed))
+        self.drag = default_drag
+        scale = max(0.0, 1.0 - self.drag * -ts[0] / (2 * speed))
         self.vx, self.vy = vx * scale, vy * scale
 
     def estimate(self, t):
@@ -193,6 +202,15 @@ class Track:
             "vx": self.vx * scale,
             "vy": self.vy * scale,
             "drag": self.drag,
+            "model": (
+                "acquiring"
+                if len(self.history) < 3
+                else "rest"
+                if speed * scale == 0
+                else "friction"
+                if self.drag
+                else "velocity"
+            ),
             "age": age,
             "index": hit.index if age == 0 else None,
             "sigma": radius(age),

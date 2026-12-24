@@ -21,13 +21,13 @@ flowchart LR
 Use one `FuelTracker` per clip and pose epoch. Pass every capture time in strictly increasing seconds, including blank frames. Each `Hit(x, y, sigma, index)` is an individual measurement in a fixed local frame in meters. With the base stationary that's forward and left from the robot center. Moving recordings need a pose at exposure time. A missing pose or a revised coordinate frame breaks the track history. Never feed raw moving-camera coordinates to this estimator.
 
 - The spatial grid proposes neighbors. The nearest admissible pairs get one observation each. There is no hard track count. Crossing paths and crowded piles can still swap IDs.
-- A track retains up to 600 ms of measurements. A short linear fit over 220 ms picks up launches. For consistent motion, a quadratic fit estimates acceleration opposite the direction of travel. Noisy fits lean toward a surface prior of 0.65 m/s². Weak displacement evidence favors rest. A position fit with a large residual falls back to the short window.
+- The original c2a04f7 track retained up to 600 ms of measurements. A short linear fit over 220 ms picks up launches. For consistent motion, a quadratic fit estimates acceleration opposite the direction of travel. Noisy fits lean toward a surface prior of 0.65 m/s². Weak displacement evidence favors rest. A position fit with a large residual falls back to the short window.
 - For speed v and slowing a, travel is v·t − a·t²/2 through t = v/a. Beyond rest, travel stays fixed. A zero drag estimate uses linear motion. This assumes straight ground rolls. Impacts, bounces, strong slope and carpet changes can defeat it.
 - Each output has an ID, last observation, current x/y and vx/vy, age, sample count, recent trail and four [seconds, x, y, radius] predictions. Radius combines estimated spatial scatter, velocity error times elapsed time and a 0.28·time² term in quadrature. It grows with missed time. It is a heuristic without calibrated probability coverage.
-- A mature track can coast up to 400 ms without a hit. A gap over 180 ms restarts the velocity fit when the ball is seen again. Unknown velocities are omitted from the Inspector chart. Hidden, immature and over-0.5 m radius tracks are excluded from scoring.
+- A mature track can coast up to 400 ms without a hit. In c2a04f7 a gap over 180 ms restarts the velocity fit when the ball is seen again. Unknown velocities are omitted from the Inspector chart. Hidden, immature and over-0.5 m radius tracks are excluded from scoring.
 - At each horizon, start with the closest available predicted center and include untaken centers within 0.55 m. Sum 1/(1 + 4·radius) over those balls and divide by 0.75 + straight-line range in meters. Show the best area and alternatives. This simple score doesn't check obstacles, robot dynamics, route length or pickup success.
 
-## Frozen synthetic check
+## Frozen synthetic check at c2a04f7
 
 ```sh
 PYTHONPATH=. .venv/bin/python tools/benchmark_fuel_motion.py --seed 424242
@@ -52,3 +52,41 @@ On the development Mac, the tracker and all four rankings together took 0.154/0.
 ## What would change my mind
 
 Keep the final six driveway clips untouched while tuning on the first twelve. Record misses, swaps and compression/timing issues. Compare each clip and each condition to the baselines. If the long CV fit wins on real rolls, investigate surface drag and alignment first. Check the predicted radius against observed error by distance and missed time before using it for any clearance decision. Repeat on a separate day and on field carpet.
+
+## Adaptive motion update
+
+I had a ball disappear from the map during a roll even though the camera caught it again almost immediately. I checked the timestamps. The live estimator was processing about 20 frames a second. The saved preview was closer to 10. One missed preview frame could leave a 200 ms hole, enough to make the original estimator throw away the velocity fit. That was one source of the errors. Another was treating camera calibration error like fresh random noise in every frame. That put too much weight on the default friction value.
+
+The tracker now fits each ball separately. No neural weights, path planner or robot outputs changed.
+
+1. The latest 220 ms (at least three hits) capture a launch or direction change. A consistent history can grow to 1.1 s. An implausible fit discards the older samples.
+2. Start with the configured surface prior, normally 0.65 m/s². With at least five hits spanning 320 ms, fit velocity and estimate deceleration along that line. Remove the position and velocity terms from squared time before fitting curvature. Use the remaining along-track scatter, with a 4 mm noise floor, to estimate the uncertainty in deceleration. Keep the separate survey uncertainty in the reported position radius.
+3. Enter rolling friction above 1.65 estimated standard errors and stay there above 0.85, with a minimum 0.06 m/s². A noisy early positive estimate can still use the prior for the first 550 ms. Strong evidence gets more weight than the surface prior. Weak slowing evidence uses constant velocity. Stop travel at zero speed. The Inspector shows the selected motion equation, including when friction still uses the prior.
+4. A gap longer than 180 ms normally restarts the fit. An established track can bridge up to 230 ms when the preceding two intervals total at least 160 ms and the new center lands within 12 cm of the forecast. Hidden observations remain ineligible for pickup. Tracks expire after 400 ms.
+5. The output adds a model field with acquiring, rest, velocity or friction. The cv field is still a simple short-window reference. It is different from the longer constant-velocity fit chosen by the adaptive model.
+
+### Same recording, both estimators
+
+I kept the original 302 preview frames (30.19 seconds) private and replayed their detector boxes with the original room survey. I ran commit c2a04f7 and the adaptive tracker at identical saved timestamps. The original live predictions saw intervening camera frames and are a separate experiment. The only use of the original live tracks in selecting this sample was to keep the prior moving-frame rule of at least three samples and speed at least 0.2 m/s. I checked future positions from the yellow outline with the same camera geometry. This is a development replay with overlapping windows and shared calibration error. It cannot establish absolute field accuracy.
+
+| Lookahead | Old mean cm | Adaptive mean cm | Matched | New closer / tied / worse | Forecast coverage old → new |
+|---|---:|---:|---:|---:|---:|
+| 160 ms | 3.27 | 1.89 | 27 | 16 / 9 / 2 | 27 → 44 of 52 |
+| 320 ms | 5.21 | 2.30 | 22 | 14 / 8 / 0 | 22 → 39 of 47 |
+| 500 ms | 7.42 | 3.81 | 19 | 12 / 7 / 0 | 19 → 35 of 42 |
+| 1 s | 17.83 | 12.32 | 19 | 12 / 6 / 1 | 19 → 28 of 35 |
+
+Mean distance uses only frames on which both trackers had three or more samples and the later reference was available. At 500 ms, including all 35 adaptive forecasts gives 5.15 cm. The longer slow roll supplied most of the improvement. The real clip exercised friction, acquisition and rest. The velocity switch was checked separately with synthetic glides. The detector sometimes labeled the same ball as a robot too. The FUEL tracker consumes only individual FUEL boxes. This test says nothing about robot avoidance.
+
+### Synthetic regression check
+
+Rerun the benchmark above with seed 424242. For the old numbers use c2a04f7. With the same generated observations, the mean 500 ms error in cm changed as follows.
+
+| Condition | Previous | Adaptive | Adaptive p95 |
+|---|---:|---:|---:|
+| Stationary | 1.47 | 0.99 | 2.91 |
+| Slowing | 6.96 | 4.65 | 15.80 |
+| Hidden for 240 ms | 8.34 | 5.69 | 19.16 |
+| Glide | 6.88 | 3.64 | 14.66 |
+
+The long linear fit still wins on pure glides at 2.41 cm. Its window grew along with the tracker. No claim of universal superiority. Validate the switch and association separately with fresh rolls, then with two balls, separate paths first and crossing paths second. Use independent video and manually assigned ball IDs for crossings.
