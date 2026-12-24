@@ -109,3 +109,51 @@ trial = accelerated_record(track, t, default_drag=0.65)
 - Read stop_time in seconds from the current frame and stop_xy in the same local meters as the track. Both are absent when the stop is unknown. A stop_prior flag marks stops based on assumed surface resistance after a push. A new impact can invalidate that forecast immediately.
 
 Run `.venv/bin/python -m pytest -q tests/test_fuel_acceleration.py tests/test_fuel_motion.py`. The tests check signed acceleration, stopping without reversal, a short push, missed frames, direction changes, steady glides and speed-dependent resistance. Fresh footage is still needed before changing the live predictor.
+
+## Separating the push from the roll
+
+On the two-ball clip, a fit through the slow start and the fast part of a throw sometimes kept adding speed after the ball left the hand. At the start of a push the opposite happened. A straight fit through the slow samples could seriously underestimate the speed. I added [forecast_record](../frc_world_model/fuel_forecast.py) to compare a different way of handling that transition offline.
+
+```python
+from frc_world_model.fuel_acceleration import accelerated_record
+from frc_world_model.fuel_forecast import forecast_record
+
+# Same timestamp, track ID, observations and surface assumption.
+current = accelerated_record(track, t, default_drag=0.65)
+revised = forecast_record(track, t, default_drag=0.65)
+```
+
+Both read the existing Track after association. Neither changes its history. Inputs are time in seconds, centers in the stationary local frame, measurement uncertainty in meters and a surface resistance estimate in m/s². Outputs use the original record format. Each future entry is [seconds ahead, forward m, left m, radius m]. The radius comes from the tracker and has no calibrated probability guarantee. The optional phase explains why the revised forecast changed.
+
+| Phase | Evidence at the last observation | Forecast |
+|---|---|---|
+| launch | At least four observations, a large speed increase and two forward steps | Update speed from the recent slope. Correct at most 50 ms of lag at up to 3 m/s². Roll from there. |
+| short | Under 320 ms of history with a moving friction estimate | Reduce assumed resistance by up to 25% at lower speed and adjust speed for the time spanned by the fit. |
+| release | At least seven observations over 320 ms. Speed rose, then the rate of increase dropped by over half across three sections of the track. | Use the recent speed after a push. For a velocity fit, require additional evidence of a slope change over a straight line before blending toward rolling. |
+| absent | No supported change, including established braking and rest | Keep the signed acceleration result. |
+
+For a velocity fit I regress a piecewise linear term against the remaining position error after removing the best line. The term changes slope at the first third of the samples. I compare its magnitude with the residual noise using a 4 mm minimum. The correction grows with evidence and a weak change retains the glide. These thresholds and the 70–80% surface weights for release are engineering estimates for this experiment. A surface estimate is flagged by stop_prior when a stop exists. A missing acceleration_sigma on a revised rolling forecast means the resistance came from a prior. No independent friction measurement was made.
+
+The predictor integrates from the last observation through the hidden interval and then to each horizon. Speed bottoms out at zero. Repeated calls during an overlap cannot restart a push. Stops use the same time origin. The code preserves the original direction, so a bad angle can still put the prediction well off to the side.
+
+### Synthetic check after freezing the change
+
+```sh
+.venv/bin/python -m pytest -q tests/test_fuel_forecast.py tests/test_forecast_benchmark.py
+.venv/bin/python -m tools.benchmark_fuel_forecast --split test --clips 100
+```
+
+The development and test seeds differ. I ran the test seed after freezing this revision. Each case uses 100 simulated clips at 20 Hz, up to 3 ms timestamp jitter, 5–25 mm observation noise and random dropped frames. Opposing balls also disappear for two frames. Identities are provided. The test measures forecasting through missing observations and cannot establish whether a detector keeps identities during an overlap.
+
+| One second ahead | Paired | Current error cm | Revised error cm | Current overshoot cm | Revised overshoot cm |
+|---|---:|---:|---:|---:|---:|
+| Constant resistance | 300 | 12.67 | 12.61 | 8.12 | 8.06 |
+| Speed-dependent resistance | 300 | 14.11 | 14.12 | 3.54 | 3.57 |
+| Glide | 300 | 10.62 | 10.95 | 0.96 | 0.92 |
+| Stop | 300 | 3.79 | 3.83 | 2.85 | 2.88 |
+| Push | 300 | 33.63 | 29.34 | 12.16 | 11.19 |
+| Opposing rolls | 589 | 32.12 | 27.73 | 28.37 | 23.95 |
+
+Eleven opposing-roll origins lacked a sufficiently recent track with three observations. Mean error is the Euclidean distance to the simulated center. Overshoot is the positive component of the error in the direction of travel, averaged over every scored pair. A short prediction contributes zero overshoot.
+
+The main benefit was around release and through missing frames. Glides, variable resistance and final stops each got slightly worse in mean error. I kept this opt-in. The [recorded comparison and replay instructions](https://github.com/Antigro09/Custom-Vision/blob/main/docs/FUEL-FORECAST.md) cover the two-ball footage, individual losses and a real stopping point. A moving camera still needs time-aligned robot pose and a fresh validation run.
