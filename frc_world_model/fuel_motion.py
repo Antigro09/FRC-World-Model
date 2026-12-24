@@ -235,6 +235,9 @@ class FuelTracker:
         self.tracks.clear()
         self.time = None
 
+    def _association_center(self, track, t):
+        return track.estimate(t)
+
     def step(self, t, hits):
         if not math.isfinite(t) or (self.time is not None and t <= self.time):
             raise ValueError("timestamps must strictly increase")
@@ -251,7 +254,7 @@ class FuelTracker:
             cells.setdefault((math.floor(h.x * 2), math.floor(h.y * 2)), []).append(i)
         edges = []
         for k, v in self.tracks.items():
-            x, y = v.estimate(t)
+            x, y = self._association_center(v, t)
             dt = t - v.history[-1][0]
             margin = min(
                 0.75,

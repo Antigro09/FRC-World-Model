@@ -157,3 +157,30 @@ The development and test seeds differ. I ran the test seed after freezing this r
 Eleven opposing-roll origins lacked a sufficiently recent track with three observations. Mean error is the Euclidean distance to the simulated center. Overshoot is the positive component of the error in the direction of travel, averaged over every scored pair. A short prediction contributes zero overshoot.
 
 The main benefit was around release and through missing frames. Glides, variable resistance and final stops each got slightly worse in mean error. I kept this opt-in. The [recorded comparison and replay instructions](https://github.com/Antigro09/Custom-Vision/blob/main/docs/FUEL-FORECAST.md) cover the two-ball footage, individual losses and a real stopping point. A moving camera still needs time-aligned robot pose and a fresh validation run.
+
+## Forecasting two balls that collide
+
+A stationary ball used to have a stationary forecast until it actually moved. Now the offline tracker can predict a hit before the camera sees that first movement. The default tracker and deployed estimator still behave as before.
+
+```python
+from frc_world_model.fuel_contact import ContactTracker, Surface
+from frc_world_model.fuel_motion import Hit
+
+# calibration_runs contains separate free rolls, each a list of (seconds, Hit)
+tracker = ContactTracker(default_drag=0.65, surface=Surface.fit(calibration_runs))
+for t, detections in observations:
+    hits = [Hit(x, y, sigma, i) for i, (x, y, sigma) in enumerate(detections)]
+    rows = tracker.step(t, hits)
+tracker.reset()  # before another recording
+```
+
+Feed individual ball centers in meters in a fixed frame (+x forward, +y left), with position uncertainty in meters and strictly increasing capture times in seconds. Send an empty list for a missed frame. Each row includes the track ID, observed box index (None during a miss), current position and velocity, signed acceleration along travel, and forecasts at 160, 320, 500 and 1000 ms. A contact adds `[seconds_until_hit, other_id, own_x_at_hit, own_y_at_hit, outgoing_vx, outgoing_vy]`. A predicted velocity jump is separate from rolling acceleration.
+
+1. **Estimate drag.** Fit the loss of speed against midpoint speed on at least three clean rolls with different speeds. The room fit was approximately 0.142 + 0.199 × speed in m/s². The estimator integrates that resistance until rest, with no reversal. Strong measured braking and pushes retain the earlier fit. Omit the surface for a different floor until it has its own calibration.
+2. **Check for contact.** Find the earliest approach within 250 ms for each eligible pair. Require three samples per ball, a recent observation and a closing speed of at least 0.2 m/s along the line between centers. The model assumes 15 cm center separation at contact, equal mass and restitution 0.45. It transfers velocity along the contact normal and keeps tangential motion. These are approximations.
+3. **Handle overlap.** Commit only within 75 ms. Use outgoing motion to associate returning detections for up to 220 ms, ending after two direct observations. A missed detection never adds a sample. A track can still expire or switch identity.
+4. **Recover velocity.** For up to 350 ms, combine the outgoing estimate with a fit to the latest two to five post-contact observations. Weight the observations more as their time span grows. Two consistent changes can also trigger a new direction estimate when the approach was hidden.
+
+This covers one near-term hit per ball. Spin, wall bounces and chains of impacts remain unmodeled. Pair screening is quadratic in the number of eligible balls. The radius is a heuristic, not a calibrated confidence interval. Recheck crowded scenes, timing on the Jetson and robot pose compensation before live use.
+
+Run `python -m pytest -q tests/test_fuel_contact.py` for synthetic head-on and glancing impacts, drag, crossing passes, missing frames, track identity and reset behavior. The [recorded comparisons](https://github.com/Antigro09/Custom-Vision/blob/main/docs/FUEL-CONTACT.md) include the losses and how to reproduce the Inspector views.
